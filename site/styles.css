@@ -42,6 +42,8 @@
   --line-soft: #1a1a1f;
   --accent:  #7a79ff;
   --accent-soft: rgba(122, 121, 255, 0.14);
+  --accent-glow: rgba(122, 121, 255, 0.32);
+  --on-accent: #08080a;
   --yes:     #5fd39a;
   --yes-bg:  rgba(95, 211, 154, 0.12);
   --no:      #ff8a75;
@@ -66,7 +68,37 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* One theme, deliberately. `color-scheme: dark` stops the browser guessing. */
+/* Light companion, not a second design: same structure, same grid texture,
+   same monospace technical labels, same bitstring panel - inverted onto
+   paper instead of near-black. Manual only (a toggle in the header), so a
+   visitor's first look is the one the page was designed around. */
+:root[data-theme="light"] {
+  --paper:   #fafafb;
+  --card:    #ffffff;
+  --sunk:    #f2f2f4;
+  --ink:     #111114;
+  --muted:   #63636b;
+  --line:    #dedee3;
+  --line-soft: #ececef;
+  --accent:  #4b3ff5;
+  --accent-soft: rgba(75, 63, 245, 0.10);
+  --accent-glow: rgba(75, 63, 245, 0.22);
+  --on-accent: #ffffff;
+  --yes:     #147a4e;
+  --yes-bg:  rgba(20, 122, 78, 0.09);
+  --no:      #b5321c;
+  --no-bg:   rgba(181, 50, 28, 0.08);
+  --warn:    #8f6a10;
+  --warn-bg: rgba(143, 106, 16, 0.09);
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 16px 40px rgba(17, 17, 20, 0.08);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 20px rgba(17, 17, 20, 0.06);
+}
+
+/* Two themes, chosen rather than defaulted into. `color-scheme` follows the
+   attribute so native form chrome and scrollbars match either way. */
+:root[data-theme="light"] { color-scheme: light; }
+:root:not([data-theme="light"]) { color-scheme: dark; }
 
 /* ------------------------------------------------------------- baseline */
 *, *::before, *::after { box-sizing: border-box; }
@@ -79,7 +111,6 @@ html {
 
 body {
   margin: 0;
-  color-scheme: dark;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
@@ -91,6 +122,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
 }
 
 h1, h2, h3, h4 { margin: 0; line-height: 1.1; letter-spacing: -0.024em; font-weight: 590; }
@@ -221,9 +253,9 @@ a { color: inherit; }
 .btn:active { transform: translateY(0); }
 
 .btn-primary {
-  background: var(--accent); color: #08080a; border-color: var(--accent);
+  background: var(--accent); color: var(--on-accent); border-color: var(--accent);
   font-weight: 590;
-  box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 24px rgba(122, 121, 255, 0.28);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 24px var(--accent-glow);
 }
 .btn-primary:hover { background: color-mix(in srgb, var(--accent) 90%, white); border-color: color-mix(in srgb, var(--accent) 90%, white); }
 
@@ -232,6 +264,23 @@ a { color: inherit; }
 .btn-danger { color: var(--no); border-color: var(--line); }
 .btn-danger { border-color: color-mix(in srgb, var(--no) 40%, var(--line)); }
 .btn-danger:hover { border-color: var(--no); background: var(--no-bg); }
+
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.28s var(--ease), color 0.28s var(--ease), transform 0.28s var(--ease-out);
+}
+.theme-toggle:hover { border-color: var(--muted); color: var(--ink); transform: translateY(-1px); }
+.theme-toggle svg { width: 18px; height: 18px; }
+.theme-toggle .icon-moon { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
 /* ----------------------------------------------------------------- hero */
 /* A headline, one line, a call to action - and one real thing shown well:
@@ -356,9 +405,9 @@ a { color: inherit; }
   border-radius: 3px;
 }
 .hero-bits span.is-set {
-  color: var(--paper);
+  color: var(--on-accent);
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(122, 121, 255, 0.55);
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 .hero-panel-foot {
   display: flex; align-items: center; justify-content: space-between;

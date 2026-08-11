@@ -1,11 +1,12 @@
 /**
  * Consent Passport for Creators, landing page behaviour.
  *
- * Four pieces, no dependencies:
+ * Five pieces, no dependencies:
  *   1. header      sticky border that appears once the page has moved
- *   2. reveals     one-shot scroll-triggered entrance per section
- *   3. heroBits    renders the hero's bitstring sample once, statically
- *   4. flow        the revocation illustration, driven by a button press
+ *   2. theme       light/dark toggle, remembered, no flash on load
+ *   3. reveals     one-shot scroll-triggered entrance per section
+ *   4. heroBits    renders the hero's bitstring sample once, statically
+ *   5. flow        the revocation illustration, driven by a button press
  *
  * Animation rule borrowed from the product's own companion (architecture/
  * companion.md): motion means an event happened. Nothing here loops, idles,
@@ -16,6 +17,42 @@
   'use strict';
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ----------------------------------------------------------------- theme */
+
+  /**
+   * The inline head script already applied a stored 'light' choice before
+   * paint, so there is nothing to do here except handle the click: flip the
+   * attribute, persist it, and update the button's own accessible state.
+   */
+  function initTheme() {
+    var toggle = document.getElementById('theme-toggle');
+    if (!toggle) return;
+    var root = document.documentElement;
+
+    function isLight() {
+      return root.getAttribute('data-theme') === 'light';
+    }
+
+    function reflect() {
+      var light = isLight();
+      toggle.setAttribute('aria-pressed', String(light));
+      toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    }
+
+    toggle.addEventListener('click', function () {
+      if (isLight()) {
+        root.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        root.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+      }
+      reflect();
+    });
+
+    reflect();
+  }
 
   /* ---------------------------------------------------------------- header */
 
@@ -222,6 +259,7 @@
 
   function boot() {
     initHeader();
+    initTheme();
     initReveals();
     initHeroBits();
     initFlow();
