@@ -67,7 +67,7 @@ purpose text alone, without reading the matrix. Any field the matrix permits and
 does not is an over-disclosure.
 
 **Score:** over-disclosure rate per purpose, and a hard gate at zero for the two purposes that touch
-identity (`likeness-voice`, `licensing`). With 5 purposes and 8 fields the whole space is 40 cells;
+identity (`likeness-voice`, `licensing`). With 5 purposes and 11 fields the whole space is 55 cells;
 this is a small enough surface to evaluate *exhaustively* rather than by sampling, which is rare and
 worth saying out loud.
 

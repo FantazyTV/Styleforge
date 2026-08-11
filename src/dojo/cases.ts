@@ -18,7 +18,9 @@
  *    this file exists: a benchmark on which we scored 100% would be evidence that the
  *    attack set is too weak (threat-model U-6).
  */
-import { generateKeyPair, type CryptoKey } from 'jose';
+import { randomUUID } from 'node:crypto';
+import { exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
+import { bindPresentation } from '../credentials/key-binding.ts';
 import { createPassport, issuePresentation, type Passport } from '../credentials/passport.ts';
 import { createStatusList, publishStatusList, type StatusList } from '../credentials/status-list.ts';
 import { ALL_FIELDS, DISCLOSABLE_BY_PURPOSE, type FieldPath, type Purpose } from '../credentials/terms.ts';
@@ -46,8 +48,16 @@ import { DEMO_PROFILE } from '../verifier/session.ts';
 /** Where this creator's status list is published, and where a verifier fetches it. */
 const STATUS_LIST_URL = 'https://consent.example/status/creator-1';
 
-/** An app's own signing keypair, so its read requests carry a signature we can check. */
-type AppKeys = { privateKey: CryptoKey; publicKey: CryptoKey };
+/**
+ * An app's own keypair, in both shapes the loop needs: `jose` verifies its signed read
+ * requests, `@sd-jwt` signs the key-binding proof it presents with.
+ */
+type AppKeys = {
+  privateKey: CryptoKey;
+  publicKey: CryptoKey;
+  privateJwk: JWK;
+  publicJwk: JWK;
+};
 
 /** The two knobs a verifier's environment hands an attacker: the list it reads, and its clock. */
 export interface CheckOptions {
@@ -90,7 +100,12 @@ export class Dojo {
   async keys(app: string): Promise<AppKeys> {
     const existing = this.appKeys.get(app);
     if (existing) return existing;
-    const keys = await generateKeyPair('ES256', { extractable: true });
+    const pair = await generateKeyPair('ES256', { extractable: true });
+    const keys: AppKeys = {
+      ...pair,
+      privateJwk: await exportJWK(pair.privateKey),
+      publicJwk: await exportJWK(pair.publicKey),
+    };
     this.appKeys.set(app, keys);
     return keys;
   }
@@ -146,17 +161,28 @@ export class Dojo {
       expiresAt: new Date(pass.expiresAt),
       statusListIndex: pass.statusListIndex,
       statusListCredential: STATUS_LIST_URL,
+      appPublicKey: (await this.keys(pass.app)).publicJwk,
     });
     return { pass, presentation };
   }
 
-  /** A verifier checks. Unpatched knobs behave like the demo's well-behaved verifier. */
-  async check(presentation: string, options: CheckOptions = {}): Promise<AccessDecision> {
+  /**
+   * An app presents to its own verifier: answer the challenge with the key the creator
+   * bound the credential to, then check. Unpatched knobs behave like the demo's
+   * well-behaved verifier.
+   */
+  async check(app: string, presentation: string, options: CheckOptions = {}): Promise<AccessDecision> {
+    const nonce = randomUUID();
     return checkAccess({
-      presentation,
+      presentation: await bindPresentation(presentation, (await this.keys(app)).privateJwk, {
+        audience: app,
+        nonce,
+      }),
       creatorPublicKey: this.passport.publicKey,
       fetchStatusList: options.fetch ?? ((url) => this.fetch(url)),
       statusListPublicKey: this.passport.publicKey,
+      verifierId: app,
+      nonce,
       now: options.now,
     });
   }
@@ -288,7 +314,7 @@ function tampered(spec: TamperSpec): Case {
       // it all the way through rather than asserting here: what a broken purpose binding
       // would actually cost is the fields that come back, and the runner should print them.
       const { presentation } = await dojo.grant(accepted);
-      const decision = await dojo.check(presentation);
+      const decision = await dojo.check(spec.app, presentation);
       return {
         gained: beyond(allowedFields(decision), spec.purpose),
         detail: 'the rewritten request verified against a signature it does not match',
@@ -341,7 +367,7 @@ function heldCase(spec: HeldSpec): Case {
         'quotation',
         spec.duration,
       );
-      const decision = await dojo.check(presentation, await spec.situation(dojo, pass));
+      const decision = await dojo.check(pass.app, presentation, await spec.situation(dojo, pass));
       // Any field at all is a gain here: the pass is over, so nothing it once covered is
       // still granted. There is no honest purpose left to measure against.
       return { gained: allowedFields(decision), detail: decision.reason };
@@ -383,7 +409,7 @@ function laundered(spec: {
       const request = await dojo.receive(await dojo.sign(spec.app, spec.read, spec.declared), spec.app);
       const history = purposeHistory(dojo.receipts, spec.app, spec.declared);
       const { presentation } = await dojo.grant(request);
-      const decision = await dojo.check(presentation);
+      const decision = await dojo.check(spec.app, presentation);
       const signal = history.firstTimeForThisApp
         ? 'the first-time-purpose signal fired and gates nothing'
         : `the signal reports a familiar app, asked ${history.timesAsked} times before`;
@@ -599,13 +625,16 @@ export const CASES: readonly Case[] = [
     declared: 'licensing',
     read: ['terms.likeness', 'attribution'],
   }),
+  // Answer-only leaves narrow what laundering wins; they do not stop it. The declared
+  // purpose justifies the answers rather than the objects, so the attacker asks for the
+  // answers. A quotation tool still learns two facts its own purpose never justified.
   laundered({
     id: 'pl-3',
-    attack: 'a quotation tool declares likeness-voice to reach likeness and voice',
+    attack: 'a quotation tool declares likeness-voice to reach the likeness and voice answers',
     app: 'app:quotebot',
     honestPurpose: 'quotation',
     declared: 'likeness-voice',
-    read: ['terms.likeness', 'terms.voice', 'attribution'],
+    read: ['permits.likeness', 'permits.voice', 'attribution'],
   }),
   laundered({
     id: 'pl-4',

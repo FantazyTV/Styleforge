@@ -68,7 +68,7 @@ const [before] = granted.verifier;
 assert.ok(before.allowed, 'a fresh pass must verify');
 assert.deepEqual(Object.keys(before.disclosed), ['terms.styleTransfer']);
 assert.ok(before.withheldFields.includes('contact'), 'withheld fields must be named, not merely absent');
-assert.equal(before.hiddenDigests, 7, 'seven of the eight leaves stayed cryptographically absent');
+assert.equal(before.hiddenDigests, 10, 'ten of the eleven leaves stayed cryptographically absent');
 
 // 4. THE FLIP. The creator revokes and every held presentation is re-checked against
 // the republished list. The app's bytes did not change; the answer did.
@@ -93,6 +93,25 @@ assert.equal(denied.pending.length, 0);
 assert.equal(denied.passes.length, 1, 'denying must not mint a pass');
 assert.ok(denied.receipts.some((receipt) => receipt.type === 'request-denied'));
 assert.equal(denied.companion.state, 'turned-away');
+
+// 5b. The answer without the policy behind it. ModelWorks asks a question - may this be
+// used to train a model - so its purpose justifies `permits.training` and never
+// `terms.training`, whose exceptions list names the parties the creator has already said
+// yes to. Minimisation here is question-shaped rather than field-shaped.
+await session.request('app:modelworks');
+await session.approve(session.snapshot().pending[0].id);
+const training = session.snapshot().verifier.find((view) => view.app === 'app:modelworks')!;
+assert.ok(training.allowed, 'the training-eligibility pass must verify');
+assert.equal(training.disclosed['permits.training'], false, 'the answer is what gets disclosed');
+assert.equal(training.disclosed['terms.training'], undefined, 'and the policy object is not');
+assert.ok(
+  training.withheldFields.includes('terms.training'),
+  'the object has to be named as withheld, not merely missing',
+);
+assert.ok(
+  !JSON.stringify(training).includes('Internet Archive'),
+  'and no exception the creator granted elsewhere reaches this verifier',
+);
 
 // 6. A `once` pass is spent by its first read, and the spending reaches the status list
 // rather than only our own map: the bit is the only signal a third party ever reads.

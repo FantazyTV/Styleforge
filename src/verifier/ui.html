@@ -264,6 +264,11 @@ const FIELD_NAMES = {
   'terms.voice': 'My voice',
   'terms.remix': 'Remixing',
   'terms.quotation': 'Quotation',
+  // The answer on its own, without the policy behind it. A tool that only needs to know
+  // whether it may do something gets this and never the terms it was computed from.
+  'permits.training': 'Training allowed?',
+  'permits.likeness': 'Likeness allowed?',
+  'permits.voice': 'Voice allowed?',
   attribution: 'How to credit me',
   contact: 'My contact details',
 };
@@ -280,6 +285,8 @@ const PURPOSE_LABELS = {
 /** Render a term value as a sentence rather than as JSON. */
 function value(field, raw) {
   if (raw === undefined) return '';
+  // A derived answer leaf is the bare yes or no, with nothing behind it to unpack.
+  if (typeof raw === 'boolean') return raw ? 'Yes' : 'No';
   if (field === 'attribution') return `${raw.name}, ${raw.required ? 'credit required' : 'credit optional'}`;
   if (field === 'contact') return String(raw);
   if (!raw.allowed) return 'Not allowed';

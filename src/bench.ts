@@ -9,6 +9,8 @@
  * machine failing the build would teach us nothing. Run it by hand, on a quiet machine,
  * with `npm run bench`.
  */
+import { exportJWK, generateKeyPair } from 'jose';
+import { bindPresentation } from './credentials/key-binding.ts';
 import { createPassport, issuePresentation } from './credentials/passport.ts';
 import {
   allocateIndex,
@@ -22,16 +24,18 @@ import { checkAccess } from './verifier/check-access.ts';
 
 /** p50 and p95 in milliseconds, from the run recorded in the latency document. */
 const BASELINE: Record<string, { p50: number; p95: number; n: number }> = {
-  createPassport: { p50: 0.71, p95: 0.95, n: 50 },
-  issuePresentation: { p50: 1.5, p95: 2.7, n: 200 },
-  publishStatusList: { p50: 0.9, p95: 1.2, n: 100 },
-  readStatus: { p50: 0.88, p95: 1.18, n: 200 },
-  checkAccess: { p50: 2.2, p95: 3.0, n: 200 },
+  createPassport: { p50: 0.75, p95: 1.06, n: 50 },
+  issuePresentation: { p50: 1.97, p95: 3.54, n: 200 },
+  publishStatusList: { p50: 0.89, p95: 1.3, n: 100 },
+  readStatus: { p50: 0.84, p95: 1.1, n: 200 },
+  bindPresentation: { p50: 1.25, p95: 1.74, n: 200 },
+  checkAccess: { p50: 3.25, p95: 4.28, n: 200 },
 };
 
 /** Sizes in bytes, same run. Deterministic given the profile, so these are near-equalities. */
 const BASELINE_SIZES: Record<string, number> = {
-  'SD-JWT presentation, 2 of 8 disclosed': 1578,
+  'SD-JWT presentation, 2 of 11 disclosed': 1978,
+  'The same, with the key-binding proof': 2258,
   'Published status list, empty': 728,
   'Published status list, one revocation': 742,
 };
@@ -51,6 +55,9 @@ const REGRESSION_THRESHOLD = 2;
 const SIZE_TOLERANCE = 0.1;
 
 const STATUS_LIST_URL = 'https://consent.example/status/bench';
+const APP_ID = 'app:bench';
+/** Fixed so the bound presentation's size is deterministic, which is what the gate needs. */
+const NONCE = 'bench-nonce';
 
 function percentile(sorted: readonly number[], fraction: number): number {
   const rank = Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1);
@@ -94,15 +101,20 @@ const statusList = createStatusList(STATUS_LIST_URL, DEMO_PROFILE.did);
 const statusListIndex = allocateIndex(statusList);
 const emptyList = await publishStatusList(statusList, passport.privateKey);
 
-// One pass's worth of disclosure: the style-transfer purpose narrows eight leaves to two.
+// One pass's worth of disclosure: the style-transfer purpose narrows eleven leaves to two.
+const appKeys = await generateKeyPair('ES256', { extractable: true });
+const appPrivateJwk = await exportJWK(appKeys.privateKey);
 const disclosure = {
   fields: ['terms.styleTransfer', 'attribution'] as const,
   purpose: 'style-transfer' as const,
   expiresAt: new Date(Date.now() + 60 * 60 * 1000),
   statusListIndex,
   statusListCredential: STATUS_LIST_URL,
+  appPublicKey: await exportJWK(appKeys.publicKey),
 };
 const presentation = await issuePresentation(passport, disclosure);
+const binding = { audience: APP_ID, nonce: NONCE };
+const bound = await bindPresentation(presentation, appPrivateJwk, binding);
 const fetchStatusList = async (): Promise<string> => emptyList;
 
 console.log(`node ${process.version}, ${process.arch}, single core, no network\n`);
@@ -114,12 +126,15 @@ const results = [
   await measure('readStatus', () =>
     readStatus(emptyList, passport.publicKey, statusListIndex, STATUS_LIST_URL),
   ),
+  await measure('bindPresentation', () => bindPresentation(presentation, appPrivateJwk, binding)),
   await measure('checkAccess', () =>
     checkAccess({
-      presentation,
+      presentation: bound,
       creatorPublicKey: passport.publicKey,
       fetchStatusList,
       statusListPublicKey: passport.publicKey,
+      verifierId: APP_ID,
+      nonce: NONCE,
     }),
   ),
 ];
@@ -127,7 +142,8 @@ const results = [
 console.log('');
 setRevoked(statusList, statusListIndex);
 results.push(
-  reportSize('SD-JWT presentation, 2 of 8 disclosed', Buffer.byteLength(presentation)),
+  reportSize('SD-JWT presentation, 2 of 11 disclosed', Buffer.byteLength(presentation)),
+  reportSize('The same, with the key-binding proof', Buffer.byteLength(bound)),
   reportSize('Published status list, empty', Buffer.byteLength(emptyList)),
   reportSize(
     'Published status list, one revocation',

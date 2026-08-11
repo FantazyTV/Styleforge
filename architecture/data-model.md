@@ -29,12 +29,17 @@ likeness. Signed at issue; fields individually disclosable via SD-JWT.
     "id": "<creator's DID>",
     "card": "ego.ist/i/<handle>",        // links to the REAL public card
     "terms": {
-      "training":     { "allowed": false, "exceptions": [] },
+      "training":     { "allowed": false, "exceptions": ["Internet Archive"] },
       "styleTransfer":{ "allowed": true,  "attribution": "required" },
       "likeness":     { "allowed": false },
       "voice":        { "allowed": false },
       "remix":        { "allowed": true,  "commercial": false, "shareAlike": true },
       "quotation":    { "allowed": true,  "maxProportion": 0.1 }
+    },
+    "permits": {                         // the answers, derived at issue time
+      "training":  false,                // and disclosable without the object above
+      "likeness":  false,
+      "voice":     false
     },
     "attribution": { "name": "...", "url": "...", "required": true },
     "contact": "..."                     // disclosed only for licensing purposes
@@ -51,6 +56,14 @@ likeness. Signed at issue; fields individually disclosable via SD-JWT.
 - **Expires by default.** Consent that never lapses isn't consent, it's a transfer.
 - **Every leaf is individually disclosable.** A tool asking about quotation learns nothing about
   the likeness policy.
+- **Some purposes are questions, and get the answer instead of the object.** `permits.*` holds the
+  bare yes/no for the three terms that are ever asked that way, computed from the terms at issue
+  time and signed alongside them. A training-eligibility check gets `permits.training` and never
+  `terms.training`, whose `exceptions` list names the parties the creator has already licensed. It
+  is **not** a predicate proof and must never be called one: the verifier learns a fact it was
+  handed, not one it verified anything about (`docs/ideas/predicate-disclosure.md`). Only
+  `training`, `likeness` and `voice` have answer leaves; style transfer needs to know whether
+  attribution is required and quotation needs the proportion, so neither is answerable alone.
 - `contact` exists specifically to be *withheld* in most flows - a visible demonstration of
   minimisation.
 
@@ -134,13 +147,17 @@ list. We can record that it didn't, and show the creator. Unenforceable becomes 
 What a verifier receives, by declared purpose. The point of the demo's verifier view is showing the
 blanks as blanks.
 
-| Purpose | training | styleTransfer | likeness | voice | remix | quotation | attribution | contact |
-|---|---|---|---|---|---|---|---|---|
-| Style transfer check | - | [yes] | - | - | - | - | [yes] | - |
-| Training eligibility | [yes] | - | - | - | - | - | [yes] | - |
-| Likeness/voice use | - | - | [yes] | [yes] | - | - | [yes] | - |
-| Quotation in output | - | - | - | - | - | [yes] | [yes] | - |
-| Licensing enquiry | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] |
+`terms.*` is the policy object, `permits.*` is the bare answer. A purpose gets one or the other,
+never both, except licensing, which is the conversation where everything is on the table.
+
+| Purpose | terms.training | terms.styleTransfer | terms.likeness | terms.voice | terms.remix | terms.quotation | permits.training | permits.likeness | permits.voice | attribution | contact |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Style transfer check | - | [yes] | - | - | - | - | - | - | - | [yes] | - |
+| Training eligibility | - | - | - | - | - | - | [yes] | - | - | [yes] | - |
+| Likeness/voice use | - | - | - | - | - | - | - | [yes] | [yes] | [yes] | - |
+| Quotation in output | - | - | - | - | - | [yes] | - | - | - | [yes] | - |
+| Licensing enquiry | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] | [yes] |
 
 Only the last row justifies `contact`. Everything else gets a blank - and the verifier view shows
-it as a blank, not as an absence.
+it as a blank, not as an absence. Note the second row: training eligibility gets the answer and not
+the policy, so the exceptions list stays cryptographically absent rather than filtered out.

@@ -1,14 +1,16 @@
 # Idea 4: predicate disclosure, or answering without telling
 
-**Proposed. Not built.** The natural next step after ADR-002, and the one with the clearest
+**The cryptographic version is proposed and not built. A non-cryptographic approximation of it
+ships (D-035); see Status.** The natural next step after ADR-002, and the one with the clearest
 before-and-after on screen.
 
-**Status:** a non-cryptographic approximation is planned in `docs/plan/creative-extensions.md` 1.2 -
-derived boolean leaves (`permits.training` and so on) computed at issue time and selectively
-disclosable, so an answer-only purpose gets the answer and the terms object stays cryptographically
-absent. That is **not** predicate disclosure: the verifier learns a fact it was given, not a fact it
-proved, and nothing about U-4 linkability changes. The BBS+ migration and real predicate proofs stay
-here, along with the tension below that this document raises and does not resolve.
+**Status:** a non-cryptographic approximation is now **built** (D-035). `permits.training`,
+`permits.likeness` and `permits.voice` are derived from the terms at issue time and are selectively
+disclosable, so training-eligibility and likeness-voice checks get the answer and the terms object
+stays cryptographically absent. That is **not** predicate disclosure: the verifier learns a fact it
+was given, not a fact it proved, and nothing about U-4 linkability changes. The BBS+ migration and
+real predicate proofs stay here, along with the tension below that this document raises and does
+not resolve.
 
 ---
 
@@ -21,7 +23,7 @@ receives:
 terms.styleTransfer: { allowed: true, attribution: "required" }
 ```
 
-Six of the eight leaves are cryptographically absent, which is real and is the strongest part of the
+Nine of the eleven leaves are cryptographically absent, which is real and is the strongest part of the
 verifier view. But look at what did arrive. StyleForge asked one question - *may I use this work for
 style transfer?* - and the answer to that question is one bit. It received a bit, plus a policy
 detail, plus the shape of the creator's terms object, plus enough structure to infer how the creator
@@ -99,7 +101,7 @@ noticing that is more valuable than resolving it here. The plausible answer is t
 happens once at grant time rather than per read, but that weakens the freshness story, and we have
 not worked out which side wins.
 
-**"Predicates need a policy language, and you have five purposes and eight fields."** True, and this
+**"Predicates need a policy language, and you have five purposes and eleven fields."** True, and this
 is a real design cost that arrives before any cryptography. The circuit has to encode what
 "permitted" means, which means our disclosure matrix stops being a table and becomes a program. The
 minimality eval in `../engineering/evaluation-and-benchmarks.md` becomes both harder to run and much
