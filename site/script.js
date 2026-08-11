@@ -1,10 +1,11 @@
 /**
  * Consent Passport for Creators, landing page behaviour.
  *
- * Three pieces, no dependencies:
+ * Four pieces, no dependencies:
  *   1. header      sticky border that appears once the page has moved
  *   2. reveals     one-shot scroll-triggered entrance per section
- *   3. flow        the revocation illustration, driven by a button press
+ *   3. heroBits    renders the hero's bitstring sample once, statically
+ *   4. flow        the revocation illustration, driven by a button press
  *
  * Animation rule borrowed from the product's own companion (architecture/
  * companion.md): motion means an event happened. Nothing here loops, idles,
@@ -62,6 +63,29 @@
     }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
 
     for (var j = 0; j < items.length; j++) observer.observe(items[j]);
+  }
+
+  /* -------------------------------------------------------------- heroBits */
+
+  /**
+   * A static sample of the real status list shape: mostly zero, one bit set.
+   * Rendered once and never touched again - it is an illustration of a
+   * structure, not a feed, and the panel label says so.
+   */
+  function initHeroBits() {
+    var el = document.getElementById('hero-bits');
+    if (!el) return;
+    var TOTAL = 96;
+    var SET_INDEX = 61;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < TOTAL; i++) {
+      var cell = document.createElement('span');
+      var set = i === SET_INDEX;
+      cell.textContent = set ? '1' : '0';
+      if (set) cell.className = 'is-set';
+      frag.appendChild(cell);
+    }
+    el.appendChild(frag);
   }
 
   /* ------------------------------------------------------------------ flow */
@@ -199,6 +223,7 @@
   function boot() {
     initHeader();
     initReveals();
+    initHeroBits();
     initFlow();
     initLinks();
   }

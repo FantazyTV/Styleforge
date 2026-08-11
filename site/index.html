@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Consent Passport for Creators</title>
 <meta name="description" content="A creator's consent should travel with their work. A verifiable, selectively disclosable, revocable consent credential attached to the AI Passport.">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
 <script>
@@ -38,8 +38,9 @@
 
   <!-- ============================================================ HERO -->
   <section class="hero" id="top">
+    <div class="hero-grid" aria-hidden="true"></div>
     <div class="shell hero-inner">
-      <p class="eyebrow" data-reveal>AI Passport Ideathon &middot; Altruistic Humans &middot; Creative</p>
+      <p class="badge" data-reveal><span class="badge-dot" aria-hidden="true"></span>AI Passport Ideathon &middot; Creative track</p>
 
       <h1 class="display" data-reveal style="--i:1">Consent Passport<br>for Creators</h1>
 
@@ -50,18 +51,26 @@
         <a class="btn js-demo-link" href="#" id="live-demo-link">Try it live</a>
         <a class="btn js-repo-link" href="#">View the repo</a>
       </div>
-    </div>
 
-    <div class="hero-foot shell" data-reveal style="--i:4">
-      <p>Scroll</p>
-      <span class="hero-rule" aria-hidden="true"></span>
+      <div class="hero-panel" data-reveal style="--i:4">
+        <div class="hero-panel-head">
+          <p class="hero-panel-label">BITSTRING STATUS LIST_</p>
+          <p class="hero-panel-meta">an illustrative sample of 131,072 bits, one per granted pass</p>
+        </div>
+        <p class="hero-bits" id="hero-bits" role="img"
+           aria-label="A sample from a bitstring status list, mostly zero, with one bit highlighted as set to one, meaning revoked"></p>
+        <div class="hero-panel-foot">
+          <span class="hero-panel-tag">index 45,113 of 131,072</span>
+          <span class="hero-panel-verdict">1 &middot; revoked</span>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- ========================================================= PROBLEM -->
   <section class="band" id="problem" aria-labelledby="problem-h">
     <div class="shell">
-      <p class="section-tag" data-reveal>01 / The problem</p>
+      <p class="section-tag" data-reveal>01 / THE PROBLEM_</p>
       <h2 class="h-lg measure-wide" id="problem-h" data-reveal style="--i:1">
         Consent arrives as litigation, because it has nowhere else to live.
       </h2>
@@ -127,7 +136,7 @@
   <!-- ============================================================ DEMO -->
   <section class="band band-alt" id="demo" aria-labelledby="demo-h">
     <div class="shell">
-      <p class="section-tag" data-reveal>02 / The demo</p>
+      <p class="section-tag" data-reveal>02 / THE DEMO_</p>
       <h2 class="h-lg measure-wide" id="demo-h" data-reveal style="--i:1">
         A creator grants an AI tool a scoped, time-bound pass. The tool proves compliance. The
         creator revokes it. The tool's next check fails.
@@ -206,7 +215,7 @@
   <!-- ==================================================== HOW IT WORKS -->
   <section class="band" id="how" aria-labelledby="how-h">
     <div class="shell">
-      <p class="section-tag" data-reveal>03 / How it works</p>
+      <p class="section-tag" data-reveal>03 / HOW IT WORKS_</p>
       <h2 class="h-lg measure-wide" id="how-h" data-reveal style="--i:1">
         Six steps, in the product's own vocabulary.
       </h2>
@@ -304,7 +313,7 @@
   <!-- ============================================================ RISK -->
   <section class="band band-alt" id="risk" aria-labelledby="risk-h">
     <div class="shell">
-      <p class="section-tag" data-reveal>04 / Privacy and risk</p>
+      <p class="section-tag" data-reveal>04 / PRIVACY AND RISK_</p>
       <h2 class="h-lg measure-wide" id="risk-h" data-reveal style="--i:1">
         Shown, not asserted. Including the parts we did not solve.
       </h2>
@@ -421,7 +430,7 @@
   <!-- ======================================================= OMISSIONS -->
   <section class="band" id="omits" aria-labelledby="omits-h">
     <div class="shell">
-      <p class="section-tag" data-reveal>05 / Scope</p>
+      <p class="section-tag" data-reveal>05 / SCOPE_</p>
       <h2 class="h-lg measure-wide" id="omits-h" data-reveal style="--i:1">
         What v1 deliberately omits.
       </h2>
