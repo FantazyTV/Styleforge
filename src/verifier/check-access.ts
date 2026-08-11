@@ -8,7 +8,7 @@
  */
 import type { JWK } from 'jose';
 import { createCredentialVerifier } from '../credentials/passport.ts';
-import { readStatus } from '../credentials/status-list.ts';
+import { headDigest, readStatus } from '../credentials/status-list.ts';
 import { ALL_FIELDS, type FieldPath } from '../credentials/terms.ts';
 
 export interface AccessDecision {
@@ -27,6 +27,12 @@ export interface AccessDecision {
   hiddenDigests: number;
   /** When the status list was read. A verifier that skips this leaves it undefined. */
   statusCheckedAt?: string;
+  /**
+   * Which published status list was read, by digest. `statusCheckedAt` is our own clock
+   * asserting freshness; this names the artifact, so an old head sitting beside the
+   * current one is evidence rather than our word (threat-model U-1).
+   */
+  statusHeadDigest?: string;
 }
 
 export interface AccessCheck {
@@ -80,9 +86,13 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
 
   let revoked: boolean;
   let statusCheckedAt: string;
+  let statusHeadDigest: string;
   try {
     const published = await check.fetchStatusList(status.statusListCredential);
     statusCheckedAt = new Date().toISOString();
+    // Over the bytes as fetched, before they are parsed: the digest has to name what the
+    // verifier actually read, not a re-serialisation of what it understood.
+    statusHeadDigest = headDigest(published);
     revoked = await readStatus(
       published,
       check.statusListPublicKey,
@@ -93,7 +103,9 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
     return denied('The revocation list could not be reached, so access is refused.', partial);
   }
 
-  if (revoked) return denied('Access revoked by the creator.', { ...partial, statusCheckedAt });
+  if (revoked) {
+    return denied('Access revoked by the creator.', { ...partial, statusCheckedAt, statusHeadDigest });
+  }
 
   return {
     allowed: true,
@@ -102,6 +114,7 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
     withheldFields,
     hiddenDigests,
     statusCheckedAt,
+    statusHeadDigest,
   };
 }
 

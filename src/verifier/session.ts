@@ -12,7 +12,12 @@
  */
 import { generateKeyPair, type CryptoKey } from 'jose';
 import { createPassport, issuePresentation, type Passport } from '../credentials/passport.ts';
-import { createStatusList, publishStatusList, type StatusList } from '../credentials/status-list.ts';
+import {
+  createStatusList,
+  headDigest,
+  publishStatusList,
+  type StatusList,
+} from '../credentials/status-list.ts';
 import {
   DISCLOSABLE_BY_PURPOSE,
   PURPOSE_TEXT,
@@ -200,6 +205,8 @@ export interface Snapshot {
   creator: { did: string; card: string; profile: CreatorProfile };
   cardLookup: (ProfileResult & { at: string }) | null;
   apps: readonly RequestingApp[];
+  /** The currently published revocation list, by digest, and when it last changed. */
+  statusHead: { digest: string; publishedAt: string };
   pending: {
     id: string;
     app: string;
@@ -267,6 +274,8 @@ export class Session {
   private published: string;
   /** When that list last changed. Any check older than this is a stale check. */
   private publishedAt: string;
+  /** The digest of that list. Held rather than recomputed, because every snapshot shows it. */
+  private publishedDigest: string;
   /** Per-app signing keys, so a read request carries a signature we can actually check. */
   private readonly appKeys: Map<string, AppKeys>;
 
@@ -285,6 +294,7 @@ export class Session {
     this.passes = passes;
     this.published = published;
     this.publishedAt = new Date().toISOString();
+    this.publishedDigest = headDigest(published);
     this.appKeys = appKeys;
     for (const app of DEMO_APPS) this.appNames.set(app.id, app.name);
   }
@@ -426,6 +436,7 @@ export class Session {
       }
       this.receipt(decision.allowed ? 'read' : 'denied', pass, {
         statusCheckedAt: decision.statusCheckedAt,
+        statusHeadDigest: decision.statusHeadDigest,
         reason: decision.allowed ? undefined : decision.reason,
       });
       // Logged after the read it ended, because a pass spent by its own first read
@@ -480,6 +491,10 @@ export class Session {
       purpose: pass?.purpose,
       passId,
       statusCheckedAt: holder.decision.statusCheckedAt,
+      // The head the tool relied on. On a stale check this is an older digest than the
+      // one `snapshot()` publishes, and the pair is the evidence: the tool named the
+      // list it read rather than us asserting it read the wrong one.
+      statusHeadDigest: holder.decision.statusHeadDigest,
       fresh,
       reason: fresh
         ? undefined
@@ -602,6 +617,7 @@ export class Session {
       creator: { did: DEMO_PROFILE.did, card: DEMO_PROFILE.card, profile: DEMO_PROFILE },
       cardLookup: this.cardLookup,
       apps: DEMO_APPS,
+      statusHead: { digest: this.publishedDigest, publishedAt: this.publishedAt },
       pending,
       passes: passes.map((pass) => ({
         id: pass.id,
@@ -664,6 +680,7 @@ export class Session {
   private async republish(): Promise<void> {
     this.published = await publishStatusList(this.statusList, this.passport.privateKey);
     this.publishedAt = new Date().toISOString();
+    this.publishedDigest = headDigest(this.published);
   }
 
   /** A held answer is stale once the status list has changed underneath it. */
@@ -675,7 +692,12 @@ export class Session {
   private receipt(
     type: Receipt['type'],
     pass: Pass,
-    extra: { statusCheckedAt?: string; reason?: string; narrowed?: boolean } = {},
+    extra: {
+      statusCheckedAt?: string;
+      statusHeadDigest?: string;
+      reason?: string;
+      narrowed?: boolean;
+    } = {},
   ): void {
     emitReceipt(this.receipts, {
       type,
