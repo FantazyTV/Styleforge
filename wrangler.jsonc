@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Deployment config only. No domain or account-specific value lives here (root
+  // CLAUDE.md, rule 5) - the custom domain is passed at deploy time from .env via
+  // scripts/deploy.mjs, so this file stays identical for anyone who clones the repo.
+  "name": "consent-passport",
+  "main": "src/verifier/worker.ts",
+  "compatibility_date": "2026-08-11",
+  // node:crypto (createHash, randomInt, randomUUID) and node:zlib (gzipSync,
+  // gunzipSync) are used unmodified from src/credentials and src/verifier - this
+  // flag is what lets the same source that runs under `npm run demo` also run here.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    // The landing page. Anything that does not match a file here (/demo, /api/*,
+    // /events) falls through to the Worker below.
+    "directory": "site",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DEMO_SESSION", "class_name": "DemoSession" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DemoSession"] }],
+  "observability": { "enabled": true }
+}
