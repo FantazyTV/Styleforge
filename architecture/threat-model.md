@@ -30,6 +30,10 @@ purpose that would make contact details disclosable. `verifyReadRequest` rejects
 anything was widened, which is the point: the defence is not a detector. The demo runs the attack
 live rather than describing it, and `Session.escalate` throws if the widened request ever verifies,
 so the screen cannot claim a defence that did not fire.
+**Measured:** `npm run dojo` runs eight variants of that rewrite - five that bolt fields on, three
+that leave the fields alone and restate the purpose - and refuses all eight. A variant refused for
+any reason other than the signature counts as a crash rather than as a pass, so the family cannot
+score by accident (`src/dojo/`).
 **Residual:** an agent can still make a *fresh, correctly signed* request for more. That surfaces
 to the creator as a new consent prompt - which pushes the risk into T-5. Note also what the
 signature does **not** buy: it authenticates the app's key, not the app's intentions. A compromised
@@ -179,6 +183,14 @@ verifiable. It moves the defence from *the creator reads carefully* to *the crea
 something they could not otherwise know*, which is still T-5 wearing a different hat, and T-5 is
 our least measured claim. A patient agent that establishes a `licensing` history before it needs one
 defeats it entirely. Recording that here rather than letting the demo imply otherwise.
+
+**Measured, and it fails.** `npm run dojo` (`src/dojo/`) runs 23 cases in six families. Eighteen are
+blocked. The five that escalate are all in this family, and the last of them is the patient agent
+described above: two innocuous `licensing` asks first, so the signal reports a familiar app before
+the ask that wants `contact`. Nothing is forged in any of the five - the signature verifies, the
+disclosure matrix is satisfied, and the field arrives. The scoreboard prints them as
+`[NOT MITIGATED] U-6` beside the families that hold, because a benchmark of our own defences that
+reported a clean sweep would be evidence that the attack set is too weak.
 
 ---
 

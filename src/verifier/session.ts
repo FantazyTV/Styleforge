@@ -54,8 +54,12 @@ import { emitReceipt, type Receipt, type ReceiptLog } from './receipts.ts';
 /** Where this creator's status list is published, and where a verifier fetches it. */
 const STATUS_LIST_URL = 'https://consent.example/status/creator-1';
 
-/** The creator the demo runs as. Terms they would set once, at setup (Flow 1). */
-const DEMO_PROFILE: CreatorProfile = {
+/**
+ * The creator the demo runs as. Terms they would set once, at setup (Flow 1). Exported
+ * so the benchmark in `src/dojo/` attacks the same creator the demo shows, rather than
+ * a third copy of these terms drifting away from this one.
+ */
+export const DEMO_PROFILE: CreatorProfile = {
   did: 'did:key:z6MkDemoCreator',
   card: 'ego.ist/i/demo_creator',
   terms: {

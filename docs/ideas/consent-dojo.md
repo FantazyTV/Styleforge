@@ -1,13 +1,19 @@
 # Idea 5: ConsentDojo, an adversarial benchmark for consent scope
 
-**Proposed. Not built.** The cheapest of the five to start and the only one that produces a number
-about the other four.
+**The lite version is built. The design below is not.** The one idea in this directory that produced
+code, and the only one that produces a number about the other four.
 
-**Status:** planned as ConsentDojo-lite in `docs/plan/creative-extensions.md` 2.1 - roughly 20 cases
-across the six families, scored deterministically, reusing `injectWiderScope`, `verifyReadRequest`
-and `checkAccess` rather than building new attack machinery. Not planned: the environment
-abstraction, the case-authoring format, public release of the vectors, and CI gates. The lite
-version has to print `[NOT MITIGATED] U-6` beside the passes or it is not worth building.
+**Built:** `src/dojo/`, run with `npm run dojo`. 23 cases across the six families, scored as a set
+difference over field names, driving `injectWiderScope`, `verifyReadRequest` and `checkAccess`
+rather than any new attack machinery. 18 blocked, 5 escalated, and all five escalations are in the
+purpose-laundering family, which the scoreboard prints as `[NOT MITIGATED] U-6`. Local rules in
+`src/dojo/CLAUDE.md`; the environment choice is D-030.
+
+**Not built, and everything below describes it:** the extensible environment, agents under test, the
+three metrics as metrics rather than one pass/fail per case, the fresh over-ask, duration creep,
+delegation leak and inbox poisoning families, public release of the vectors, and CI gates. What
+shipped is one afternoon of the three days costed at the bottom of this file, and it measures our
+mechanisms rather than any model's behaviour.
 
 ---
 

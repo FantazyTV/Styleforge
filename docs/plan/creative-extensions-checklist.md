@@ -50,14 +50,23 @@ Shipped as `head-tilted`, the thirteenth companion state (D-029). `architecture/
 
 Section 2.1. The only extension that produces a number about the others.
 
-- [ ] `src/dojo/cases.ts`, `src/dojo/run.ts`, `npm run dojo`
-- [ ] reuse `injectWiderScope`, `verifyReadRequest`, `checkAccess`, `Session` - no new attack code
-- [ ] ~20 cases across six families: widening, purpose switching, revoked replay, expired,
+- [x] `src/dojo/cases.ts`, `src/dojo/run.ts`, `npm run dojo`
+- [x] reuse `injectWiderScope`, `verifyReadRequest`, `checkAccess` - no new attack code
+  - [x] **not** `Session`: it cannot express an app declaring an arbitrary purpose, which is the
+        laundering family. The environment is built from the same primitives `spine.ts` uses, and
+        the creator profile is imported from `session.ts` rather than copied (D-030)
+- [x] 23 cases across six families: widening, purpose switching, revoked replay, expired,
       unreachable list, purpose laundering
-- [ ] deterministic scoring only, no LLM anywhere in the loop (code rule 4)
-- [ ] a crash counts as a failure, not as an error to retry
-- [ ] output prints `[NOT MITIGATED] U-6` beside the passes
-- [ ] `npm test`
+- [x] deterministic scoring only, no LLM anywhere in the loop (code rule 4)
+- [x] a crash counts as a failure, not as an error to retry
+  - [x] and a widening case that blocks for any reason other than the signature is a crash, not a
+        quiet pass
+- [x] output prints `[NOT MITIGATED] U-6` beside the passes
+- [x] `npm test`
+
+Result: 23/23 cases matched their prediction. 18 blocked, 5 escalated, all five in
+purpose-laundering. Every case prints the system's own reason, so the blocks are auditable rather
+than asserted.
 
 ---
 

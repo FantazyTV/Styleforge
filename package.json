@@ -11,7 +11,8 @@
     "spine": "node src/verifier/spine.ts",
     "demo": "node src/verifier/server.ts",
     "demo:check": "node src/verifier/session-check.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dojo": "node src/dojo/run.ts"
   },
   "repository": {
     "type": "git",
