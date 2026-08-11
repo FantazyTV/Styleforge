@@ -3,6 +3,13 @@
 **Proposed. Not built.** The most speculative of the five and the one to be most careful about
 claiming.
 
+**Status:** deliberately not planned. `docs/plan/creative-extensions.md` declines it for two
+reasons. It is a research direction rather than a week of work, so there is no sliver of it that
+would be honest to ship. And a story that rests on marking is the worst available ground for the
+second audience, whose own published work covers weaknesses in LLM watermarking. Declining it is
+recorded rather than left implicit, because the temptation to build the most impressive-sounding of
+the five is real.
+
 ---
 
 ## The problem

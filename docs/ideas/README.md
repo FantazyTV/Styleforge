@@ -9,6 +9,13 @@ Citations carry `[VERIFIED]` only where we opened the venue's own record; our re
 paper applies to consent is `[INFERRED]` and is marked as such in each file. This project is an
 argument about honest provenance, so a laundered citation would be self-refuting.
 
+**What is planned.** `docs/plan/creative-extensions.md` takes a cheap sliver of four of these five
+and declines the fifth. Each file carries a Status line saying which part is planned and which part
+is explicitly not, because a sliver is easy to mistake for the idea it came from. The slivers are
+smaller than they sound on purpose: the head digest is one hash and not a Merkle tree, the boolean
+leaf is not a zero-knowledge proof, key binding is not delegation, and ConsentDojo-lite is twenty
+cases rather than a benchmark anyone else could run. Nothing here is built until it is in `src/`.
+
 ---
 
 ## The shape of the problem they share

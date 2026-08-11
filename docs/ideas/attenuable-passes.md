@@ -3,6 +3,13 @@
 **Proposed. Not built.** Closes a gap the threat model does not currently contain, which is the main
 argument for writing it down.
 
+**Status:** only the prerequisite is planned. `docs/plan/creative-extensions.md` 2.3 adds SD-JWT key
+binding, which closes the presentation-replay gap this document surfaced in passing and is now its
+own row in `architecture/threat-model.md`. Without it, a macaroon construction would be a bearer
+credential layered on a bearer credential. Not planned: the HMAC caveat chain, narrowing-only
+enforcement, the delegation tree in the passes list, and the ADR about carrying two credential
+formats that has to come before any of it.
+
 ---
 
 ## The problem we have not admitted yet

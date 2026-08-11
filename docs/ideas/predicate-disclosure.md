@@ -3,6 +3,13 @@
 **Proposed. Not built.** The natural next step after ADR-002, and the one with the clearest
 before-and-after on screen.
 
+**Status:** a non-cryptographic approximation is planned in `docs/plan/creative-extensions.md` 1.2 -
+derived boolean leaves (`permits.training` and so on) computed at issue time and selectively
+disclosable, so an answer-only purpose gets the answer and the terms object stays cryptographically
+absent. That is **not** predicate disclosure: the verifier learns a fact it was given, not a fact it
+proved, and nothing about U-4 linkability changes. The BBS+ migration and real predicate proofs stay
+here, along with the tension below that this document raises and does not resolve.
+
 ---
 
 ## The problem

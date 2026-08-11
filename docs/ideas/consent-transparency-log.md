@@ -3,6 +3,13 @@
 **Proposed. Not built.** Turns U-1 from "detectable if the verifier is honest" into "detectable
 whether or not it is."
 
+**Status:** one sliver is planned in `docs/plan/creative-extensions.md` 2.2 - the sha256 of the
+published status list, carried on `read` and `stale-check` receipts, so a verifier's own receipt
+names the head it read. Not planned, and still a week's work: the Merkle tree, inclusion proofs,
+signed heads, the creator-side auditor, and the extended conformance vectors. The sliver makes a
+stale verifier undeniable; only the full construction makes it detectable without the verifier's
+cooperation.
+
 ---
 
 ## The problem, in our own words

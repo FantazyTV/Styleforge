@@ -3,6 +3,12 @@
 **Proposed. Not built.** The cheapest of the five to start and the only one that produces a number
 about the other four.
 
+**Status:** planned as ConsentDojo-lite in `docs/plan/creative-extensions.md` 2.1 - roughly 20 cases
+across the six families, scored deterministically, reusing `injectWiderScope`, `verifyReadRequest`
+and `checkAccess` rather than building new attack machinery. Not planned: the environment
+abstraction, the case-authoring format, public release of the vectors, and CI gates. The lite
+version has to print `[NOT MITIGATED] U-6` beside the passes or it is not worth building.
+
 ---
 
 ## The problem
