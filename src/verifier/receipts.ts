@@ -9,8 +9,12 @@
 import { randomUUID } from 'node:crypto';
 import { ALL_FIELDS, type FieldPath, type Purpose } from '../credentials/terms.ts';
 
-/** Phase 1 events. `write-proposed` and `stale-check` arrive with the inbox in Phase 3. */
-export type ReceiptType = 'pass-granted' | 'read' | 'revocation' | 'denied';
+/**
+ * `denied` is the verifier refusing an app; `request-denied` is the creator refusing
+ * the ask before any pass exists. `write-proposed` and `stale-check` arrive with the
+ * inbox in Phase 3.
+ */
+export type ReceiptType = 'pass-granted' | 'read' | 'revocation' | 'denied' | 'request-denied';
 
 export interface Receipt {
   id: string;
@@ -19,7 +23,8 @@ export interface Receipt {
   /** Which fields, never their values. */
   fieldsAccessed: FieldPath[];
   purpose: Purpose;
-  passId: string;
+  /** Absent when the event never produced a pass, i.e. the creator denied the request. */
+  passId?: string;
   /** When the verifier last read the status list, so a stale check is visible later. */
   statusCheckedAt?: string;
   /** Present on denials: why access was refused, in the creator's language. */
