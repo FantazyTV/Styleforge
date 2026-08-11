@@ -80,10 +80,16 @@ Three numbers, each reproducible by a named script:
 
 - **23 adversarial cases, six families, 18 blocked** - `npm run dojo`. The five that escalate are
   all purpose laundering, printed as `[NOT MITIGATED]` in the tool's own output.
-- **1,530 single-byte edits of a presentation, all denied** - `src/verifier/fuzz-check.ts`, in
-  `npm test`.
-- **2 ms p50 to verify a presentation** - `npm run bench`. The only slow step is the network fetch
-  of the status list, which is the thing that has to be a fact held by someone else.
+- **400 seeded single-byte edits of a presentation, all denied, every run** -
+  `src/verifier/fuzz-check.ts`, in `npm test`. A one-off exhaustive sweep of all 1,530 byte
+  positions (D-033) also denied at every one; that full sweep is not part of the routine gate
+  because it takes ~4 seconds against the seeded run's ~1, so don't quote 1,530 as something
+  `npm test` reproduces on every run - it doesn't, 400 does.
+- **Under 2ms p50 to verify a presentation** (0.94ms reproduced on this machine, 11 Aug 2026; run
+  `npm run bench` for the current number - it moves 25-40% run to run on sub-millisecond
+  operations, D-032, which is why the deck says "under 2ms" and not a specific decimal). The only
+  slow step is the network fetch of the status list, which is the thing that has to be a fact held
+  by someone else.
 
 ## 9. What v1 deliberately omits
 
