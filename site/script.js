@@ -1,11 +1,10 @@
 /**
  * Consent Passport for Creators, landing page behaviour.
  *
- * Four pieces, no dependencies:
+ * Three pieces, no dependencies:
  *   1. header      sticky border that appears once the page has moved
  *   2. reveals     one-shot scroll-triggered entrance per section
- *   3. lattice     hero canvas, painted only on entrance, pointer, or resize
- *   4. flow        the revocation illustration, driven by a button press
+ *   3. flow        the revocation illustration, driven by a button press
  *
  * Animation rule borrowed from the product's own companion (architecture/
  * companion.md): motion means an event happened. Nothing here loops, idles,
@@ -63,221 +62,6 @@
     }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
 
     for (var j = 0; j < items.length; j++) observer.observe(items[j]);
-  }
-
-  /* --------------------------------------------------------------- lattice */
-
-  /**
-   * A field of marks behind the hero: most withheld (a short muted dash), a
-   * few disclosed (an accent dot). It draws itself in once, then repaints only
-   * while the pointer is moving over the hero. When nothing is happening, no
-   * frame is requested at all.
-   */
-  function initLattice() {
-    var canvas = document.getElementById('lattice');
-    var hero = canvas && canvas.parentElement;
-    if (!canvas || !hero || !canvas.getContext) return;
-
-    var ctx = canvas.getContext('2d');
-    var marks = [];
-    var width = 0;
-    var height = 0;
-    var start = 0;
-    var raf = 0;
-
-    var pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
-    var focus = 0;
-    var focusTarget = 0;
-
-    var colors = { dim: '#888', accent: '#666' };
-
-    var ENTRANCE_MS = 1100;
-    var RADIUS = 190;
-
-    function readColors() {
-      var cs = getComputedStyle(document.documentElement);
-      colors.dim = cs.getPropertyValue('--muted').trim() || '#888';
-      colors.accent = cs.getPropertyValue('--accent').trim() || '#666';
-    }
-
-    /* Stable pseudo-random per cell, so a repaint never reshuffles the field. */
-    function noise(n) {
-      var v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-      return v - Math.floor(v);
-    }
-
-    function build() {
-      var rect = hero.getBoundingClientRect();
-      width = Math.max(1, Math.round(rect.width));
-      height = Math.max(1, Math.round(rect.height));
-
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      var gap = width < 640 ? 24 : 30;
-      var cols = Math.ceil(width / gap) + 1;
-      var rows = Math.ceil(height / gap) + 1;
-      var diagonal = width + height;
-
-      marks = [];
-      for (var r = 0; r < rows; r++) {
-        for (var c = 0; c < cols; c++) {
-          var i = r * cols + c;
-          var jitter = (noise(i * 2.3) - 0.5) * gap * 0.35;
-          var x = c * gap + jitter;
-          var y = r * gap + (noise(i * 5.7) - 0.5) * gap * 0.35;
-          marks.push({
-            x: x,
-            y: y,
-            disclosed: noise(i) > 0.915,
-            /* Diagonal sweep: marks nearer the top left arrive first. */
-            delay: ((x + y * 0.6) / diagonal) * 0.65
-          });
-        }
-      }
-    }
-
-    function easeOut(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-
-    function draw(reveal) {
-      ctx.clearRect(0, 0, width, height);
-
-      for (var i = 0; i < marks.length; i++) {
-        var m = marks[i];
-
-        var local = 1;
-        if (reveal < 1) {
-          local = (reveal - m.delay) / (1 - m.delay || 1);
-          if (local <= 0) continue;
-          if (local > 1) local = 1;
-          local = easeOut(local);
-        }
-
-        var boost = 0;
-        if (focus > 0.01) {
-          var dx = m.x - pointer.x;
-          var dy = m.y - pointer.y;
-          var d = Math.sqrt(dx * dx + dy * dy);
-          if (d < RADIUS) boost = (1 - d / RADIUS) * focus;
-        }
-
-        if (m.disclosed) {
-          ctx.globalAlpha = Math.min(1, (0.42 + boost * 0.55) * local);
-          ctx.fillStyle = colors.accent;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, 1.9 + boost * 1.1, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.globalAlpha = Math.min(1, (0.14 + boost * 0.34) * local);
-          ctx.strokeStyle = colors.dim;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(m.x - 3, m.y);
-          ctx.lineTo(m.x + 3, m.y);
-          ctx.stroke();
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    /** Advance one frame. Returns true when there is nothing left to animate. */
-    function step(now) {
-      if (!start) start = now;
-      var reveal = Math.min(1, (now - start) / ENTRANCE_MS);
-
-      focus += (focusTarget - focus) * 0.12;
-      pointer.x += (pointer.tx - pointer.x) * 0.18;
-      pointer.y += (pointer.ty - pointer.y) * 0.18;
-
-      draw(reveal);
-
-      var pointerSettled =
-        Math.abs(pointer.tx - pointer.x) < 0.6 && Math.abs(pointer.ty - pointer.y) < 0.6;
-      var focusSettled = Math.abs(focusTarget - focus) < 0.004;
-
-      if (focusSettled) focus = focusTarget;
-      return reveal >= 1 && pointerSettled && focusSettled;
-    }
-
-    function frame(now) {
-      raf = 0;
-      if (!step(now)) request();
-    }
-
-    function request() {
-      if (!raf) raf = window.requestAnimationFrame(frame);
-    }
-
-    function repaintStatic() {
-      start = 1;
-      draw(1);
-    }
-
-    readColors();
-    build();
-
-    if (reduceMotion.matches) {
-      repaintStatic();
-    } else {
-      request();
-    }
-
-    /* Pointer is a real event, so it may move the field. */
-    if (!reduceMotion.matches && window.matchMedia('(hover: hover)').matches) {
-      hero.addEventListener('pointermove', function (e) {
-        var rect = hero.getBoundingClientRect();
-        pointer.tx = e.clientX - rect.left;
-        pointer.ty = e.clientY - rect.top;
-        if (pointer.x < -900) {
-          pointer.x = pointer.tx;
-          pointer.y = pointer.ty;
-        }
-        focusTarget = 1;
-        request();
-      }, { passive: true });
-
-      hero.addEventListener('pointerleave', function () {
-        focusTarget = 0;
-        request();
-      }, { passive: true });
-    }
-
-    /* Fade the field out as the hero leaves, so it never competes with copy. */
-    var fadeTicking = false;
-    function fade() {
-      fadeTicking = false;
-      var progress = Math.min(1, window.scrollY / Math.max(1, height * 0.85));
-      canvas.style.opacity = String(1 - progress);
-    }
-    window.addEventListener('scroll', function () {
-      if (fadeTicking) return;
-      fadeTicking = true;
-      window.requestAnimationFrame(fade);
-    }, { passive: true });
-    fade();
-
-    var resizeTimer = 0;
-    window.addEventListener('resize', function () {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(function () {
-        build();
-        repaintStatic();
-        fade();
-      }, 150);
-    });
-
-    /* Repaint in the new palette if the system theme flips mid-visit. */
-    var dark = window.matchMedia('(prefers-color-scheme: dark)');
-    if (dark.addEventListener) {
-      dark.addEventListener('change', function () {
-        readColors();
-        repaintStatic();
-      });
-    }
   }
 
   /* ------------------------------------------------------------------ flow */
@@ -415,7 +199,6 @@
   function boot() {
     initHeader();
     initReveals();
-    initLattice();
     initFlow();
     initLinks();
   }

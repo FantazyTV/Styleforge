@@ -42,27 +42,8 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper:   #131217;
-    --card:    #1c1b21;
-    --sunk:    #17161c;
-    --ink:     #eceae5;
-    --muted:   #9d988f;
-    --line:    #34323b;
-    --line-soft: #26252c;
-    --accent:  #9a99ff;
-    --accent-soft: rgba(154, 153, 255, 0.14);
-    --yes:     #57d39a;
-    --yes-bg:  #12291f;
-    --no:      #ff8a75;
-    --no-bg:   #2e1512;
-    --warn:    #d8b45a;
-    --warn-bg: #2a2313;
-
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 44px rgba(0, 0, 0, 0.32);
-  }
-}
+/* One theme, deliberately. Light, on paper, is the design - not a fallback
+   for a dark one. `color-scheme: light` below stops the browser guessing. */
 
 /* ------------------------------------------------------------- baseline */
 *, *::before, *::after { box-sizing: border-box; }
@@ -75,6 +56,7 @@ html {
 
 body {
   margin: 0;
+  color-scheme: light;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
@@ -225,22 +207,9 @@ a { color: inherit; }
 
 /* ----------------------------------------------------------------- hero */
 .hero {
-  position: relative;
-  padding-block: clamp(4rem, 11vh, 8rem) clamp(3rem, 7vh, 5rem);
-  overflow: hidden;
+  padding-block: clamp(3.5rem, 9vh, 6.5rem) clamp(3rem, 7vh, 5rem);
   border-bottom: 1px solid var(--line-soft);
 }
-
-/* Ambient field lattice. Painted on demand only: entrance, pointer, resize.
-   No frame is requested while the page is idle. */
-.lattice {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hero-inner { position: relative; z-index: 1; }
 
 .eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
@@ -254,9 +223,9 @@ a { color: inherit; }
 }
 
 .display {
-  font-size: clamp(2.7rem, 1.4rem + 5.6vw, 6rem);
-  letter-spacing: -0.042em;
-  line-height: 0.96;
+  font-size: clamp(2.35rem, 1.5rem + 3.6vw, 4.5rem);
+  letter-spacing: -0.036em;
+  line-height: 1.03;
   margin-bottom: clamp(1.4rem, 3vw, 2rem);
 }
 
