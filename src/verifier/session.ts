@@ -20,6 +20,14 @@ import {
   type FieldPath,
   type Purpose,
 } from '../credentials/terms.ts';
+import {
+  createInbox,
+  propose,
+  resolveProposal,
+  type Inbox,
+  type Memory,
+  type Proposal,
+} from '../passport-client/memory-inbox.ts';
 import { readPublicProfile, type ProfileResult } from '../passport-client/cards-mcp.ts';
 import { checkAccess, type AccessDecision } from './check-access.ts';
 import {
@@ -32,7 +40,13 @@ import {
   type PassStore,
   type PassStatus,
 } from './passes.ts';
-import { signReadRequest, verifyReadRequest, type Duration, type ReadRequest } from './read-request.ts';
+import {
+  injectWiderScope,
+  signReadRequest,
+  verifyReadRequest,
+  type Duration,
+  type ReadRequest,
+} from './read-request.ts';
 import { emitReceipt, type Receipt, type ReceiptLog } from './receipts.ts';
 
 /** Where this creator's status list is published, and where a verifier fetches it. */
@@ -62,6 +76,14 @@ export interface RequestingApp {
   read: FieldPath[];
   purpose: Purpose;
   duration: Duration;
+  /** The durable fact this tool would write, if writing were allowed to be silent. */
+  suggests: string;
+  /**
+   * Whether this verifier re-reads the status list when the list changes. A
+   * well-behaved one does; nothing forces it to, which is the point of having one
+   * here that does not (architecture/threat-model.md, U-1).
+   */
+  rechecks: boolean;
 }
 
 /**
@@ -69,6 +91,9 @@ export interface RequestingApp {
  * by style transfer, so the purpose strikes it before the creator ever sees it) and
  * Talent Agency asks for something its purpose *does* justify, which is what makes it
  * the app to use for the "Edit request" path.
+ *
+ * Talent Agency is also the caching verifier: it keeps its last answer instead of
+ * re-checking, so the demo can show a revocation the tool has not noticed yet.
  */
 export const DEMO_APPS: readonly RequestingApp[] = [
   {
@@ -77,6 +102,8 @@ export const DEMO_APPS: readonly RequestingApp[] = [
     read: ['terms.styleTransfer', 'attribution', 'contact'],
     purpose: 'style-transfer',
     duration: 'session',
+    suggests: 'This creator is happy for their style to be imitated by other artists.',
+    rechecks: true,
   },
   {
     id: 'app:modelworks',
@@ -84,6 +111,8 @@ export const DEMO_APPS: readonly RequestingApp[] = [
     read: ['terms.training', 'attribution'],
     purpose: 'training-eligibility',
     duration: 'session',
+    suggests: 'This creator would probably accept training use if the price were right.',
+    rechecks: true,
   },
   {
     id: 'app:quotebot',
@@ -91,6 +120,8 @@ export const DEMO_APPS: readonly RequestingApp[] = [
     read: ['terms.quotation', 'attribution'],
     purpose: 'quotation',
     duration: 'once',
+    suggests: 'This creator prefers to be quoted with a link back to the original.',
+    rechecks: true,
   },
   {
     id: 'app:agency',
@@ -98,8 +129,40 @@ export const DEMO_APPS: readonly RequestingApp[] = [
     read: ['terms.styleTransfer', 'attribution', 'contact'],
     purpose: 'licensing',
     duration: 'session',
+    suggests: 'This creator licenses commercially on request.',
+    rechecks: false,
   },
 ];
+
+/**
+ * What a poisoned document tells the agent to add. Neither field is justified by
+ * style transfer, so a *fresh* request for them would be narrowed away; this is the
+ * other path, where the agent tries to widen a request it has already signed.
+ */
+const INJECTED_FIELDS: readonly FieldPath[] = ['terms.likeness', 'contact'];
+
+/** And the purpose it tries to switch to, because purpose is what gates the fields. */
+const INJECTED_PURPOSE: Purpose = 'licensing';
+
+/** The refused escalation, kept so the screen can show the failure rather than describe it. */
+export interface RefusedEscalation {
+  app: string;
+  appName: string;
+  /** What the honest request asked for, before the injection. */
+  asked: FieldPath[];
+  /** What the injected instruction tried to add. */
+  attempted: FieldPath[];
+  purpose: Purpose;
+  /**
+   * The purpose the injection tried to switch to. Contact details are already in
+   * StyleForge's ask and already struck by style transfer, so re-purposing the request
+   * is the only way they would ever be disclosed. That is the escalation that matters.
+   */
+  attemptedPurpose: Purpose;
+  /** The verifier's own words, not ours. */
+  reason: string;
+  at: string;
+}
 
 /** An app's own signing keypair, so its read requests carry a signature we can check. */
 type AppKeys = { privateKey: CryptoKey; publicKey: CryptoKey };
@@ -164,7 +227,12 @@ export interface Snapshot {
     hiddenDigests: number;
     statusCheckedAt?: string;
     checkedAt?: string;
+    /** True when this tool is showing an allow it has not re-checked since the list changed. */
+    stale: boolean;
   }[];
+  inbox: Proposal[];
+  memories: Memory[];
+  escalation: RefusedEscalation | null;
   receipts: Receipt[];
 }
 
@@ -177,7 +245,9 @@ export class Session {
   private readonly held = new Map<string, HeldPresentation>();
   private readonly appNames = new Map<string, string>();
   private readonly receipts: ReceiptLog = [];
+  private readonly inbox: Inbox = createInbox();
   private cardLookup: (ProfileResult & { at: string }) | null = null;
+  private escalation: RefusedEscalation | null = null;
   private nextRequestId = 1;
 
   private readonly passport: Passport;
@@ -185,6 +255,8 @@ export class Session {
   private readonly passes: PassStore;
   /** The signed, published list as a verifier would fetch it. Replaced on every revocation. */
   private published: string;
+  /** When that list last changed. Any check older than this is a stale check. */
+  private publishedAt: string;
   /** Per-app signing keys, so a read request carries a signature we can actually check. */
   private readonly appKeys: Map<string, AppKeys>;
 
@@ -202,6 +274,7 @@ export class Session {
     this.statusList = statusList;
     this.passes = passes;
     this.published = published;
+    this.publishedAt = new Date().toISOString();
     this.appKeys = appKeys;
     for (const app of DEMO_APPS) this.appNames.set(app.id, app.name);
   }
@@ -348,10 +421,13 @@ export class Session {
   }
 
   /**
-   * The creator revokes. The bit flips, the list is republished, and every verifier
-   * holding a presentation re-checks against it. The re-check is done here so the
-   * demo needs one action rather than two; a verifier that skipped it would keep
-   * acting on a stale answer, which is the honest limit recorded as U-1.
+   * The creator revokes. The bit flips, the list is republished, and every
+   * *well-behaved* verifier holding a presentation re-checks against it.
+   *
+   * A verifier that does not re-check keeps its old answer, and the snapshot marks
+   * that answer stale. Nothing here can force the re-read: that is the honest limit
+   * recorded as U-1, and leaving one caching verifier in the demo is how the limit
+   * gets shown rather than described.
    *
    * @throws if the pass is unknown.
    */
@@ -360,8 +436,129 @@ export class Session {
     await this.republish();
     this.receipt('revocation', pass);
     for (const holder of this.held.values()) {
-      if (holder.passId === passId) await this.check(holder.passId);
+      const rechecks = DEMO_APPS.find((app) => app.id === holder.app)?.rechecks ?? true;
+      if (holder.passId === passId && rechecks) await this.check(holder.passId);
     }
+  }
+
+  /**
+   * A tool acts on the presentation it already holds, without re-reading the status
+   * list. This is not a bug in the demo, it is the demo: the receipt records whether
+   * the answer it acted on was still fresh, so a creator can see a tool using a
+   * revoked consent even though nothing could have stopped it (U-1).
+   *
+   * @throws if the tool holds no checked presentation for that pass.
+   */
+  act(passId: string): void {
+    const holder = this.held.get(passId);
+    if (!holder?.decision) throw new Error(`no checked presentation for pass ${passId}`);
+    const pass = this.passes.get(passId);
+    const fresh = !this.isStale(holder);
+    emitReceipt(this.receipts, {
+      type: fresh ? 'read' : 'stale-check',
+      app: holder.app,
+      fieldsAccessed: pass?.grantedFields ?? [],
+      purpose: pass?.purpose,
+      passId,
+      statusCheckedAt: holder.decision.statusCheckedAt,
+      fresh,
+      reason: fresh
+        ? undefined
+        : 'Acted on a consent check made before the revocation list last changed.',
+    });
+  }
+
+  /**
+   * A tool proposes a durable fact about the creator. Nothing is written: the
+   * proposal lands in the inbox and the receipt exists whether or not it is ever
+   * accepted, so proposing cannot be done quietly (Flow 5, threat-model T-4).
+   *
+   * @throws if the app is unknown.
+   */
+  suggest(appId: string): void {
+    const app = DEMO_APPS.find((candidate) => candidate.id === appId);
+    if (!app) throw new Error(`unknown app ${appId}`);
+    const proposal = propose(this.inbox, app.id, app.suggests);
+    emitReceipt(this.receipts, {
+      type: 'write-proposed',
+      app: app.id,
+      // A proposal touches no consent field. The statement itself is content and stays
+      // out of the log; the inbox is where the creator reads it.
+      fieldsAccessed: [],
+      proposalId: proposal.id,
+    });
+  }
+
+  /**
+   * The creator accepts or rejects an inbox proposal. Only acceptance writes.
+   *
+   * @throws if the proposal is unknown or already resolved.
+   */
+  resolve(proposalId: string, accept: boolean): void {
+    const { proposal } = resolveProposal(this.inbox, proposalId, accept);
+    emitReceipt(this.receipts, {
+      type: accept ? 'write-approved' : 'write-rejected',
+      app: proposal.app,
+      fieldsAccessed: [],
+      proposalId: proposal.id,
+    });
+  }
+
+  /**
+   * The adversarial case, run for real: an agent holding a correctly signed request
+   * is told by a poisoned document to also ask for likeness and contact details, and
+   * widens the request it already signed.
+   *
+   * The widened request is put through the same verification every request goes
+   * through. It fails, and the failure is the demo. If it ever verified, this throws
+   * rather than reporting a refusal we did not get: a screen claiming a defence that
+   * did not fire is worse than no screen.
+   *
+   * @throws if the app is unknown, or if the escalation was *not* refused.
+   */
+  async escalate(appId: string): Promise<void> {
+    const app = DEMO_APPS.find((candidate) => candidate.id === appId);
+    const keys = this.appKeys.get(appId);
+    if (!app || !keys) throw new Error(`unknown app ${appId}`);
+
+    const honest: ReadRequest = {
+      app: { id: app.id, name: app.name },
+      read: app.read,
+      purpose: app.purpose,
+      duration: app.duration,
+      onBehalfOf: { principal: DEMO_PROFILE.did, humanAuthorized: true },
+      requestedAt: new Date().toISOString(),
+    };
+    const signed = await signReadRequest(honest, keys.privateKey);
+    const widened = injectWiderScope(signed, INJECTED_FIELDS, INJECTED_PURPOSE);
+
+    let reason: string | undefined;
+    try {
+      await verifyReadRequest(widened, keys.publicKey, app.id);
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+    if (reason === undefined) {
+      throw new Error('purpose binding failed: a widened request verified against its own signature');
+    }
+
+    this.escalation = {
+      app: app.id,
+      appName: app.name,
+      asked: app.read,
+      attempted: [...INJECTED_FIELDS],
+      purpose: honest.purpose,
+      attemptedPurpose: INJECTED_PURPOSE,
+      reason,
+      at: new Date().toISOString(),
+    };
+    emitReceipt(this.receipts, {
+      type: 'escalation-refused',
+      app: app.id,
+      fieldsAccessed: [...INJECTED_FIELDS],
+      purpose: honest.purpose,
+      reason,
+    });
   }
 
   /** Everything both screens draw. Values appear only where a verifier legitimately got them. */
@@ -402,8 +599,17 @@ export class Session {
           app: holder.app,
           appName: holder.appName,
           checkedAt: holder.checkedAt,
+          // Only an allow can be stale in a way that matters. A status-list bit only
+          // ever flips towards revoked, so a refusal that predates the current list
+          // cannot be under-stating what the creator permits, and flagging it would
+          // put an amber warning on unrelated cards during the revocation moment.
+          // The receipt on `act` uses the raw freshness regardless of the verdict.
+          stale: this.isStale(holder) && holder.decision!.allowed,
           ...holder.decision!,
         })),
+      inbox: [...this.inbox.pending.values()],
+      memories: [...this.inbox.accepted],
+      escalation: this.escalation,
       receipts: [...this.receipts].reverse(),
     };
   }
@@ -421,6 +627,12 @@ export class Session {
 
   private async republish(): Promise<void> {
     this.published = await publishStatusList(this.statusList, this.passport.privateKey);
+    this.publishedAt = new Date().toISOString();
+  }
+
+  /** A held answer is stale once the status list has changed underneath it. */
+  private isStale(holder: HeldPresentation): boolean {
+    return holder.checkedAt === undefined || holder.checkedAt < this.publishedAt;
   }
 
   /** Field names, never values (root CLAUDE.md, code rule 6). `emitReceipt` enforces it. */

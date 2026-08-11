@@ -106,13 +106,24 @@ translucent state rather than a calm one.
 
 ## Phase 3 - The inbox and the adversarial layer (4h)
 
-- [ ] **A:** `suggest:` proposal -> inbox -> approve/reject. Nothing writes silently.
-- [ ] **A:** **Purpose-binding**: the purpose is inside the signed request, so injected text cannot
+- [x] **A:** `suggest:` proposal -> inbox -> approve/reject. Nothing writes silently.
+- [x] **A:** **Purpose-binding**: the purpose is inside the signed request, so injected text cannot
       widen scope. Build the attempted-escalation case and show it failing.
-- [ ] **B:** Freshness requirement - a verifier that doesn't re-check the status list produces a
+- [x] **B:** Freshness requirement - a verifier that doesn't re-check the status list produces a
       stale-check receipt, making non-compliance *visible* even though it can't be prevented.
-- [ ] **Both:** Write `architecture/threat-model.md` properly, including the risks you did **not**
+- [x] **Both:** Write `architecture/threat-model.md` properly, including the risks you did **not**
       solve.
+
+**Met**, 2026-08-11. The inbox is live on the creator screen: a tool suggests, the proposal sits
+there doing nothing, and rejecting leaves no memory (D-023). The poisoned-document case runs for
+real rather than being described - a request StyleForge already signed is widened and restated as
+`licensing`, and verification fails with `signature verification failed` before any consent prompt
+is raised (D-024). Talent Agency is a verifier that does not re-read the status list, so revoking
+its pass leaves it holding a visibly stale allow and its next read logs a `stale-check` receipt
+carrying `fresh: false` (D-025). The threat model now records what each of those actually buys,
+including the part where receipts detect a negligent verifier and not a dishonest one.
+
+`npm run demo:check` asserts all three without a browser.
 
 ---
 

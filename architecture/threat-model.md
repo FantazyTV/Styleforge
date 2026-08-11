@@ -22,8 +22,18 @@ correctly-signed data.
 *Poisoned content persuades an agent to request more than authorised.*
 **Mitigation:** `purpose` and `read` live **inside the signed request envelope**. Widening scope
 invalidates the signature. The escalation fails by construction, not by policy.
+**Built and demonstrated:** `injectWiderScope` in `src/verifier/read-request.ts` performs the
+attack an injected instruction would produce - it takes StyleForge's correctly signed request,
+adds `terms.likeness` and `contact`, and restates the purpose as `licensing`, which is the only
+purpose that would make contact details disclosable. `verifyReadRequest` rejects it with
+`signature verification failed`. Nothing in that path inspects the injected fields or notices that
+anything was widened, which is the point: the defence is not a detector. The demo runs the attack
+live rather than describing it, and `Session.escalate` throws if the widened request ever verifies,
+so the screen cannot claim a defence that did not fire.
 **Residual:** an agent can still make a *fresh, correctly signed* request for more. That surfaces
-to the creator as a new consent prompt - which pushes the risk into T-5.
+to the creator as a new consent prompt - which pushes the risk into T-5. Note also what the
+signature does **not** buy: it authenticates the app's key, not the app's intentions. A compromised
+app signs whatever it is told to sign.
 
 ### T-3 - Stale permission
 *A pass outlives its usefulness.*
@@ -34,9 +44,16 @@ indefinite.
 *A tool writes an inferred "fact" into the creator's passport.*
 **Mitigation:** writes are `suggest:` proposals landing in an Inbox. Only creator approval
 persists. Both steps produce receipts.
+**Built:** `src/passport-client/memory-inbox.ts`. A proposal enters `pending` and the only exit is
+`resolveProposal`; there is no code path from a tool to an accepted memory. The `write-proposed`
+receipt is emitted at proposal time, so a tool cannot propose quietly and withdraw, and every
+accepted entry carries the app that proposed it. The storage is a stub (marked `STUB:`) because we
+hold no credential for a passport memory API; the rule it enforces is not.
 **Residual, and worth naming:** an inferred fact can be a **hallucination wearing a name badge** -
 once approved, it carries the passport's authority. Provenance on suggestions (which tool, from
-what) helps; it doesn't solve it.
+what) helps; it doesn't solve it. Two further gaps we did not close: the proposal is not itself
+signed, so provenance is only as good as the transport it arrived over, and the statement is free
+text a creator has to actually read, which is T-5 again in a different costume.
 
 ### T-5 - Consent fatigue
 *Approval screens become wallpaper; the creator clicks through.*
@@ -80,6 +97,21 @@ What we actually do: make freshness a **condition of compliance**, and record `s
 `fresh: false` in the receipt. A verifier acting on a stale check is **visible to the creator** -
 turning an unenforceable rule into a detectable violation, which is a legal and reputational
 instrument rather than a technical one.
+
+**Built, and shown rather than described.** One of the four demo verifiers (Talent Agency) does not
+re-read the status list when the list changes. Revoke its pass and its screen keeps saying
+*allowed*, marked `has not re-checked`; press *Use what it holds* and the log records a
+`stale-check` receipt carrying `fresh: false` and the timestamp of the check it actually relied on.
+Nothing in the demo can force that tool to re-read, and nothing pretends to. Staleness is computed
+by comparing the tool's last check against when the list was last republished, so it is a fact
+about the data rather than a label we apply.
+
+**The limits of that, said plainly.** The receipt is written by our own verifier, which is a
+verifier that is telling the truth about itself. A hostile tool holding a valid presentation emits
+no receipts at all and we never learn it read anything. Receipts detect the *negligent* verifier,
+not the *dishonest* one. Shortening credential lifetimes narrows the window; it does not close it,
+and the endpoint of that argument is a credential so short-lived it is an online check with extra
+steps.
 
 This is the honest ceiling of the whole design. It is also the right place to note that
 **revocation infrastructure fails in practice**: the Nikon Z6 III C2PA support suspension after a
@@ -129,6 +161,6 @@ Recovery is unaddressed in v1.
 | Log leaking data | Mitigated - content-free receipts |
 | Companion as a second data surface | Mitigated - receipt stream only, no values, no vote |
 | Consent fatigue | **Partial** - scoping helps; it's a UX problem |
-| Verifier ignores revocation | **Unsolved** - made detectable, not preventable |
+| Verifier ignores revocation | **Unsolved** - made detectable, not preventable, and shown in the demo |
 | Terms ≠ ownership | **Out of scope** - needs a rights registry |
 | Cross-verifier correlation | **Known gap** - BBS+ is the fix, not implemented |

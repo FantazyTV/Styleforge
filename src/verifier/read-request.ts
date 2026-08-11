@@ -53,3 +53,33 @@ export async function verifyReadRequest(
   }
   return request;
 }
+
+/**
+ * The attack, built so it can be shown failing.
+ *
+ * This is what an injected instruction in a poisoned document produces: the agent
+ * already holds a correctly signed request, and the injection tells it to also ask for
+ * likeness and contact details. Rewriting those fields is trivial - they are just JSON
+ * in the payload segment - and the signature over the old payload does not follow.
+ *
+ * The escalation is refused by construction rather than by policy: `verifyReadRequest`
+ * rejects the result without knowing anything about what was widened, or that anything
+ * was (ADR-004, threat-model T-2).
+ *
+ * @returns a compact JWS carrying the widened payload and the original signature.
+ */
+export function injectWiderScope(
+  signedRequest: string,
+  extraFields: readonly FieldPath[],
+  purpose: Purpose,
+): string {
+  const [header, payload, signature] = signedRequest.split('.');
+  const request = JSON.parse(Buffer.from(payload, 'base64url').toString()) as ReadRequest;
+  const widened: ReadRequest = {
+    ...request,
+    read: [...new Set([...request.read, ...extraFields])],
+    purpose,
+  };
+  const rewritten = Buffer.from(JSON.stringify(widened)).toString('base64url');
+  return `${header}.${rewritten}.${signature}`;
+}

@@ -11,10 +11,23 @@ import { ALL_FIELDS, type FieldPath, type Purpose } from '../credentials/terms.t
 
 /**
  * `denied` is the verifier refusing an app; `request-denied` is the creator refusing
- * the ask before any pass exists. `write-proposed` and `stale-check` arrive with the
- * inbox in Phase 3.
+ * the ask before any pass exists. The `write-*` triple is the inbox: a proposal is
+ * recorded whether or not it is ever accepted, so a tool cannot propose quietly.
+ * `stale-check` is a tool acting on an answer older than the published status list
+ * (threat-model U-1), and `escalation-refused` is a widened request failing its own
+ * signature (T-2).
  */
-export type ReceiptType = 'pass-granted' | 'read' | 'revocation' | 'denied' | 'request-denied';
+export type ReceiptType =
+  | 'pass-granted'
+  | 'read'
+  | 'revocation'
+  | 'denied'
+  | 'request-denied'
+  | 'write-proposed'
+  | 'write-approved'
+  | 'write-rejected'
+  | 'stale-check'
+  | 'escalation-refused';
 
 export interface Receipt {
   id: string;
@@ -22,11 +35,19 @@ export interface Receipt {
   app: string;
   /** Which fields, never their values. */
   fieldsAccessed: FieldPath[];
-  purpose: Purpose;
+  /** Absent on events that read nothing, i.e. a proposed or resolved memory write. */
+  purpose?: Purpose;
   /** Absent when the event never produced a pass, i.e. the creator denied the request. */
   passId?: string;
+  /** Which inbox proposal this was, so an approval traces back to its proposal. */
+  proposalId?: string;
   /** When the verifier last read the status list, so a stale check is visible later. */
   statusCheckedAt?: string;
+  /**
+   * False when the tool acted without re-reading the status list since it last
+   * changed. We cannot prevent that; recording it is what makes it detectable.
+   */
+  fresh?: boolean;
   /** Present on denials: why access was refused, in the creator's language. */
   reason?: string;
   at: string;
