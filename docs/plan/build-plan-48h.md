@@ -33,15 +33,21 @@ If Phase 0 doesn't exit by hour 2, cut scope immediately - see Contingencies.
 
 Build the loop end to end, ugly. No styling.
 
-- [ ] **A:** Verifier service - issues a read request carrying `read:[...]`, `purpose`, `duration`.
-- [ ] **A:** Pass store - a pass is (app, category, duration, status). In memory is fine.
-- [ ] **B:** Consent credential schema - allowed uses, attribution required, no-training flag,
+- [x] **A:** Verifier service - issues a read request carrying `read:[...]`, `purpose`, `duration`.
+- [x] **A:** Pass store - a pass is (app, category, duration, status). In memory is fine.
+- [x] **B:** Consent credential schema - allowed uses, attribution required, no-training flag,
       likeness/voice scope, expiry. See `architecture/data-model.md`.
-- [ ] **B:** Issue -> hold -> present, with selective disclosure driven by the request's declared
+- [x] **B:** Issue -> hold -> present, with selective disclosure driven by the request's declared
       purpose.
-- [ ] **Both:** Status list wired so a pass can be marked revoked and a verifier check reads it.
+- [x] **Both:** Status list wired so a pass can be marked revoked and a verifier check reads it.
 
 **Exit condition: the revocation flip works in a terminal.** Nothing else matters until this does.
+
+**Met**, 2026-08-11. `npm run spine` runs issue -> request -> narrow -> grant -> disclose -> verify
+-> revoke -> refuse, and asserts each step rather than printing a transcript. Also covered there:
+fail-closed on an unreachable status list, an expired credential and a wrong signing key; a widened
+request breaking its own signature; per-app revocation leaving a second app's pass valid; and
+receipts carrying field names with no values.
 
 ---
 
