@@ -55,17 +55,27 @@ receipts carrying field names with no values.
 
 Now make it visible. This is what the judge actually sees.
 
-- [ ] **B:** Creator view - the card (real, from MCP), the terms, the live passes list.
-- [ ] **B:** The **request screen**: company, fields, purpose, duration, and
+- [x] **B:** Creator view - the card (real, from MCP), the terms, the live passes list.
+- [x] **B:** The **request screen**: company, fields, purpose, duration, and
       **Approve / Edit request / Deny**. The *Edit request* path is the highest-value UI detail in
       the build - it is the clearest possible expression of "user control." Do not skip it.
-- [ ] **A:** Verifier view - what the tool asked for, what it received, what it did *not* receive.
+- [x] **A:** Verifier view - what the tool asked for, what it received, what it did *not* receive.
       Showing the withheld fields as withheld is the whole data-minimisation argument, visually.
-- [ ] **A:** **Receipt log** - content-free, one entry per read and per proposed write.
-- [ ] **B:** The revocation button, and the verifier's check flipping to invalid on screen.
+- [x] **A:** **Receipt log** - content-free, one entry per read and per proposed write.
+- [x] **B:** The revocation button, and the verifier's check flipping to invalid on screen.
 
 **Exit condition:** you can perform the ten-second revocation moment for a stranger without
 narrating what they're supposed to be seeing.
+
+**Met**, 2026-08-11. `npm run demo` serves both screens in one frame at a laptop viewport: creator
+on the left, the tools asking on the right, receipts across the bottom. Revoke on the left and the
+verifier's verdict flips from `[ALLOWED]` to `[REFUSED] Access revoked by the creator.` on the
+right, with two receipts appended, in one action. `npm run demo:check` asserts the same sequence
+without a browser. The card lookup is a real MCP call whose failure is shown verbatim (D-020); the
+verifier re-checks on republication (D-021); a spent `once` pass flips its own bit (D-022).
+
+Carried into Phase 3: the receipt log has no `write-proposed` entries yet, because the inbox does
+not exist yet. The log itself is built and every read, refusal and revocation writes to it.
 
 ---
 

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consent Passport for Creators</title>
+<style>
+  :root {
+    --ink: #16151a; --paper: #f7f6f3; --card: #fffefc; --line: #e2ded6;
+    --muted: #6b6760; --yes: #16794a; --yes-bg: #e6f4ec;
+    --no: #b0301f; --no-bg: #fbeae7; --accent: #3b3ad6; --warn: #8a6a12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #eceae5; --paper: #131217; --card: #1c1b21; --line: #34323b;
+      --muted: #9d988f; --yes: #57d39a; --yes-bg: #12291f;
+      --no: #ff8a75; --no-bg: #2e1512; --accent: #9a99ff; --warn: #d8b45a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header { padding: 14px 22px; border-bottom: 1px solid var(--line); display: flex;
+           align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 22px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section > h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--muted); margin: 0 0 10px; font-weight: 600;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+  button {
+    font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button.danger { color: var(--no); border-color: var(--no); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row.end { justify-content: flex-end; margin-top: 12px; }
+  input[type=text] {
+    font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink); width: 170px;
+  }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  .field { display: flex; gap: 9px; align-items: baseline; padding: 5px 0;
+           border-bottom: 1px solid var(--line); font-size: 13px; }
+  .field:last-child { border-bottom: 0; }
+  .field label { display: flex; gap: 9px; align-items: baseline; cursor: pointer; flex: 1; }
+  .field .name { font-weight: 500; }
+  .field .val { color: var(--muted); }
+  .withheld { color: var(--muted); }
+  .withheld .name { text-decoration: line-through; }
+  .tag {
+    font-size: 11px; padding: 1px 7px; border-radius: 20px; border: 1px solid var(--line);
+    color: var(--muted); white-space: nowrap; letter-spacing: 0.02em;
+  }
+  .tag.yes { color: var(--yes); border-color: var(--yes); background: var(--yes-bg); }
+  .tag.no { color: var(--no); border-color: var(--no); background: var(--no-bg); }
+  .tag.warn { color: var(--warn); border-color: var(--warn); }
+  .verdict {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 8px; font-weight: 600; margin-bottom: 10px;
+  }
+  .verdict .mark { font-size: 13px; letter-spacing: 0.04em; }
+  .verdict.yes { background: var(--yes-bg); color: var(--yes); }
+  .verdict.no { background: var(--no-bg); color: var(--no); }
+  .stamp { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+         background: var(--paper); padding: 1px 5px; border-radius: 4px; }
+  .log { padding: 0 22px 26px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px;
+       text-transform: uppercase; letter-spacing: 0.07em; padding: 6px 10px; }
+  td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  tbody tr:first-child td { animation: fresh 1.4s ease-out; }
+  @keyframes fresh { from { background: var(--yes-bg); } to { background: transparent; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Consent Passport for Creators</h1>
+  <p>The creator's terms travel into the tools that read their work, and can be taken back.</p>
+</header>
+
+<main>
+  <section>
+    <h2>Creator</h2>
+
+    <div class="card">
+      <h3>Public card</h3>
+      <p class="sub">Read live from ego.ist over the <code>egoist-cards</code> MCP server.</p>
+      <div class="row">
+        <input type="text" id="handle" value="demo_creator" spellcheck="false" aria-label="ego.ist handle">
+        <button id="lookup">Look up card</button>
+      </div>
+      <div id="card-result"></div>
+    </div>
+
+    <div class="card">
+      <h3>My terms</h3>
+      <p class="sub">Stated once. Every line below is separately disclosable.</p>
+      <ul id="terms"></ul>
+    </div>
+
+    <div id="pending"></div>
+
+    <div class="card">
+      <h3>Passes I have granted</h3>
+      <p class="sub">One app, one category, one duration. Revocable at any time.</p>
+      <div id="passes"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The tools asking</h2>
+
+    <div class="card">
+      <h3>Request access</h3>
+      <p class="sub">Each app signs its own request. The purpose and the field list are inside that signature.</p>
+      <div class="row" id="apps"></div>
+    </div>
+
+    <div id="verifier"></div>
+  </section>
+</main>
+
+<div class="log">
+  <section>
+    <h2>Receipts</h2>
+    <div class="card" style="padding: 6px 4px;">
+      <table>
+        <thead><tr><th>Time</th><th>Event</th><th>App</th><th>Fields touched</th><th>Detail</th></tr></thead>
+        <tbody id="receipts"></tbody>
+      </table>
+      <p class="sub" style="margin: 8px 12px 4px;">
+        Field names only. A receipt records that <code>terms.training</code> was read, never that it said no.
+      </p>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+// Plain language for every field path. The screen is read by a creator, not a protocol
+// engineer (src/verifier/CLAUDE.md, rule 5).
+const FIELD_NAMES = {
+  'terms.training': 'Training on my work',
+  'terms.styleTransfer': 'Style transfer',
+  'terms.likeness': 'My likeness',
+  'terms.voice': 'My voice',
+  'terms.remix': 'Remixing',
+  'terms.quotation': 'Quotation',
+  attribution: 'How to credit me',
+  contact: 'My contact details',
+};
+const DURATIONS = { once: 'a single read', session: 'this session', permanent: 'until I revoke it' };
+
+/** Render a term value as a sentence rather than as JSON. */
+function value(field, raw) {
+  if (raw === undefined) return '';
+  if (field === 'attribution') return `${raw.name}, ${raw.required ? 'credit required' : 'credit optional'}`;
+  if (field === 'contact') return String(raw);
+  if (!raw.allowed) return 'Not allowed';
+  const extra = [];
+  if (raw.attribution === 'required') extra.push('credit required');
+  if (raw.commercial === false) extra.push('non-commercial only');
+  if (raw.shareAlike) extra.push('share alike');
+  if (typeof raw.maxProportion === 'number') extra.push(`up to ${Math.round(raw.maxProportion * 100)}%`);
+  return extra.length ? `Allowed, ${extra.join(', ')}` : 'Allowed';
+}
+
+const el = (tag, props = {}, children = []) => {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const child of [children].flat()) if (child) node.append(child);
+  return node;
+};
+const time = (iso) => (iso ? new Date(iso).toLocaleTimeString() : '');
+
+async function post(action, body = {}) {
+  const response = await fetch(`/api/${action}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) alert((await response.json()).error);
+}
+
+document.getElementById('lookup').onclick = () =>
+  post('card', { handle: document.getElementById('handle').value.trim() });
+
+/** The creator's own terms, all of them, whether or not anyone has asked. */
+function drawTerms(profile) {
+  const terms = document.getElementById('terms');
+  terms.replaceChildren(...Object.entries(profile.terms).map(([leaf, raw]) =>
+    el('li', { className: 'field' }, [
+      el('span', { className: 'name', textContent: FIELD_NAMES[`terms.${leaf}`] }),
+      el('span', { className: 'val', textContent: value(`terms.${leaf}`, raw) }),
+    ])));
+}
+
+/**
+ * The live card lookup. A failed lookup is shown as a failure in ego.ist's own words,
+ * and the fallback is labelled. We never dress a missing profile up as a card.
+ */
+function drawCard(lookup) {
+  const box = document.getElementById('card-result');
+  if (!lookup) return box.replaceChildren();
+  if (lookup.ok) {
+    return box.replaceChildren(
+      el('p', { className: 'stamp' }, el('span', { className: 'tag yes', textContent: 'live profile' })),
+      el('dl', {}, Object.entries(lookup.profile).flatMap(([key, raw]) => [
+        el('dt', { textContent: key }),
+        el('dd', { textContent: typeof raw === 'string' ? raw : JSON.stringify(raw) }),
+      ])));
+  }
+  box.replaceChildren(
+    el('p', { className: 'stamp' }, [
+      el('span', { className: 'tag warn', textContent: 'no live profile' }),
+      el('span', { textContent: ` ego.ist: "${lookup.error}"` }),
+    ]),
+    el('p', { className: 'stamp', textContent:
+      'The call was made and this is what came back. Terms below are the locally held ones.' }));
+}
+
+/**
+ * The request screen: who, what, why, how long, and Approve / Edit request / Deny.
+ * Every justified field is a checkbox, so narrowing the ask is one click rather than a
+ * separate mode. Fields the declared purpose does not justify are shown already struck:
+ * the purpose removed them before the creator ever saw the request.
+ */
+function drawPending(pending) {
+  const box = document.getElementById('pending');
+  box.replaceChildren(...pending.map((ask) => {
+    const boxes = new Map();
+    const fields = ask.fields.map(({ field, justified }) => {
+      if (!justified) {
+        return el('li', { className: 'field withheld' }, [
+          el('span', { className: 'name', textContent: FIELD_NAMES[field] }),
+          el('span', { className: 'tag', textContent: 'not justified by this purpose' }),
+        ]);
+      }
+      const check = el('input', { type: 'checkbox', checked: true });
+      boxes.set(field, check);
+      return el('li', { className: 'field' },
+        el('label', {}, [check, el('span', { className: 'name', textContent: FIELD_NAMES[field] })]));
+    });
+
+    const approve = el('button', { className: 'primary', textContent: 'Approve' });
+    approve.onclick = () => post('approve', {
+      requestId: ask.id,
+      fields: [...boxes].filter(([, check]) => check.checked).map(([field]) => field),
+    });
+    const deny = el('button', { className: 'danger', textContent: 'Deny' });
+    deny.onclick = () => post('deny', { requestId: ask.id });
+
+    return el('div', { className: 'card' }, [
+      el('h3', { textContent: `${ask.appName} is asking` }),
+      el('p', { className: 'sub', textContent:
+        `${ask.purposeText}. Access would last ${DURATIONS[ask.duration]}.` }),
+      el('ul', {}, fields),
+      el('p', { className: 'sub', style: 'margin: 10px 0 0;', textContent:
+        'Untick anything you would rather not share, then approve.' }),
+      el('div', { className: 'row end' }, [deny, approve]),
+    ]);
+  }));
+}
+
+/** The passes list, and the revoke button the whole demo turns on. */
+function drawPasses(passes) {
+  const box = document.getElementById('passes');
+  if (!passes.length) {
+    return box.replaceChildren(el('p', { className: 'empty', textContent: 'No app has access.' }));
+  }
+  box.replaceChildren(...passes.map((pass) => {
+    const revoke = el('button', { className: 'danger', textContent: 'Revoke' });
+    revoke.onclick = () => post('revoke', { passId: pass.id });
+    const status = el('span', {
+      className: `tag ${pass.status === 'active' ? 'yes' : 'no'}`,
+      textContent: pass.status,
+    });
+    return el('div', { style: 'padding: 9px 0; border-top: 1px solid var(--line);' }, [
+      el('div', { className: 'row' }, [
+        el('strong', { textContent: pass.appName }),
+        status,
+        pass.narrowedByUser ? el('span', { className: 'tag', textContent: 'narrowed by me' }) : null,
+      ]),
+      el('p', { className: 'sub', style: 'margin: 4px 0 0;', textContent:
+        `${pass.fields.map((field) => FIELD_NAMES[field]).join(', ')}. Lasts ${DURATIONS[pass.duration]}.` }),
+      el('p', { className: 'stamp', textContent: `Revocation bit ${pass.statusListIndex}` }),
+      pass.status === 'active' ? el('div', { className: 'row end' }, revoke) : null,
+    ]);
+  }));
+}
+
+/**
+ * The verifier's view: the answer, what it received, and what it did not. The withheld
+ * lines are the point. An empty space says nothing; a field marked withheld makes the
+ * data-minimisation argument visible (src/verifier/CLAUDE.md, rule 3).
+ */
+function drawVerifier(views) {
+  const box = document.getElementById('verifier');
+  if (!views.length) {
+    return box.replaceChildren(el('div', { className: 'card' },
+      el('p', { className: 'empty', textContent: 'No tool holds consent yet.' })));
+  }
+  box.replaceChildren(...views.map((view) => {
+    const recheck = el('button', { textContent: 'Check access again' });
+    recheck.onclick = () => post('check', { passId: view.passId });
+
+    // A refusal shows the verdict and nothing else. Listing fields under a refusal would
+    // imply the tool still holds something usable, and it does not: the check hands back
+    // no values at all once the answer is no.
+    const body = view.allowed
+      ? [
+          el('ul', {}, Object.entries(view.disclosed).map(([field, raw]) =>
+            el('li', { className: 'field' }, [
+              el('span', { className: 'name', textContent: FIELD_NAMES[field] }),
+              el('span', { className: 'val', textContent: value(field, raw) }),
+            ]))),
+          el('p', { className: 'sub', style: 'margin: 10px 0 2px;', textContent: 'Never sent:' }),
+          el('ul', {}, view.withheldFields.map((field) =>
+            el('li', { className: 'field withheld' }, [
+              el('span', { className: 'name', textContent: FIELD_NAMES[field] }),
+              el('span', { className: 'tag', textContent: 'withheld' }),
+            ]))),
+          el('p', { className: 'stamp', textContent:
+            `${view.hiddenDigests} of these were never in the message at all. They are cryptographically absent, not filtered out afterwards.` }),
+        ]
+      : [el('p', { className: 'sub', textContent: 'This tool can use nothing from this consent.' })];
+
+    return el('div', { className: 'card' }, [
+      el('h3', { textContent: `${view.appName} sees` }),
+      el('div', { className: `verdict ${view.allowed ? 'yes' : 'no'}` }, [
+        el('span', { className: 'mark', textContent: view.allowed ? '[ALLOWED]' : '[REFUSED]' }),
+        el('span', { textContent: view.reason }),
+      ]),
+      ...body,
+      el('p', { className: 'stamp', textContent: view.statusCheckedAt
+        ? `Revocation list last checked ${time(view.statusCheckedAt)}.`
+        : 'Revocation list was not reachable on the last check.' }),
+      el('div', { className: 'row end' }, recheck),
+    ]);
+  }));
+}
+
+function drawReceipts(receipts) {
+  document.getElementById('receipts').replaceChildren(...receipts.map((receipt) =>
+    el('tr', {}, [
+      el('td', { textContent: time(receipt.at) }),
+      el('td', {}, el('span', {
+        className: `tag ${receipt.type === 'read' || receipt.type === 'pass-granted' ? 'yes' : 'no'}`,
+        textContent: receipt.type,
+      })),
+      el('td', { textContent: receipt.app }),
+      el('td', { textContent: receipt.fieldsAccessed.join(', ') }),
+      el('td', { textContent: receipt.reason ?? '' }),
+    ])));
+}
+
+function drawApps(apps) {
+  document.getElementById('apps').replaceChildren(...apps.map((app) => {
+    const ask = el('button', { textContent: `${app.name} asks` });
+    ask.onclick = () => post('request', { appId: app.id });
+    return ask;
+  }));
+}
+
+// One stream, one redraw. The server owns the state; this page never computes it.
+new EventSource('/events').onmessage = (event) => {
+  const state = JSON.parse(event.data);
+  drawApps(state.apps);
+  drawTerms(state.creator.profile);
+  drawCard(state.cardLookup);
+  drawPending(state.pending);
+  drawPasses(state.passes);
+  drawVerifier(state.verifier);
+  drawReceipts(state.receipts);
+};
+</script>
+</body>
+</html>
