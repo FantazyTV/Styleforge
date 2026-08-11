@@ -7,7 +7,8 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "npm run typecheck && node src/credentials/stack-check.mjs && node src/verifier/spine.ts && node src/verifier/session-check.ts",
+    "test": "npm run typecheck && node scripts/boundaries.mjs && node src/credentials/stack-check.mjs && node src/verifier/spine.ts && node src/verifier/session-check.ts && node src/verifier/fuzz-check.ts",
+    "bench": "node src/bench.ts",
     "spine": "node src/verifier/spine.ts",
     "demo": "node src/verifier/server.ts",
     "demo:check": "node src/verifier/session-check.ts",
