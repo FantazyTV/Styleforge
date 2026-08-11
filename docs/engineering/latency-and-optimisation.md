@@ -1,32 +1,43 @@
 # Latency, and what is not worth optimising
 
-**Status: measured. The measurements are real, the proposals are not built.**
+**Status: measured, and the measurement is committed. `npm run bench` reproduces the table below.
+The proposals after it are not built.**
 
 ## Method
 
-`node --experimental-strip-types` on Node v24.13.0, 11th Gen Intel Core i5-1135G7, single core, no
+`node` (v24.13.0, native type stripping) on an 11th Gen Intel Core i5-1135G7, single core, no
 network. Each operation warmed once, then run n times against the modules in `src/credentials/` and
-`src/verifier/` exactly as the demo calls them. Percentiles over the sorted sample. The harness was
-a throwaway script; making it a committed `npm run bench` is item 1 of "What to build" below, and
-until that lands these numbers are a snapshot rather than a regression gate.
+`src/verifier/` exactly as the demo calls them. Percentiles over the sorted sample. The script is
+`src/bench.ts` and it carries these figures as its baseline, so a run either meets them or names
+what moved.
+
+It is deliberately **not** part of `npm test`: wall-clock timing in CI is noise, and a slower
+machine failing the build would teach us nothing. It gates on p50 at 2x rather than the p95 at 25%
+an earlier draft of this document promised, because p95 on this hardware moves 25-40% run to run at
+n=200 (D-032).
 
 ## What we measured
 
 | Operation | p50 | p95 | n |
 | - | - | - | - |
-| `createPassport` (sign the consent VC, 8 disclosable leaves) | 0.75 ms | 0.95 ms | 50 |
-| `issuePresentation` (selective disclosure, 2 of 8 fields) | 1.41 ms | 2.60 ms | 200 |
-| `publishStatusList` (sign 131,072-bit list) | 0.80 ms | 0.98 ms | 100 |
-| `readStatus` (verify list signature, read one bit) | 0.81 ms | 1.03 ms | 200 |
-| **`checkAccess` (the whole decision)** | **2.01 ms** | **2.72 ms** | 200 |
+| `createPassport` (sign the consent VC, 8 disclosable leaves) | 0.71 ms | 0.95 ms | 50 |
+| `issuePresentation` (selective disclosure, 2 of 8 fields) | 1.50 ms | 2.70 ms | 200 |
+| `publishStatusList` (sign 131,072-bit list) | 0.90 ms | 1.20 ms | 100 |
+| `readStatus` (verify list signature, read one bit) | 0.88 ms | 1.18 ms | 200 |
+| **`checkAccess` (the whole decision)** | **2.20 ms** | **3.00 ms** | 200 |
 
-Payload sizes, same run:
+Payload sizes, same run. These are deterministic given the profile, so the bench gates them at 10%:
+a presentation that grows means a field stopped being withheld.
 
 | Artifact | Size |
 | - | - |
-| SD-JWT presentation, 2 fields disclosed of 8 | 1,456 bytes |
-| Published status list, empty | 684 bytes |
-| Published status list, one revocation | 699 bytes |
+| SD-JWT presentation, 2 fields disclosed of 8 | 1,578 bytes |
+| Published status list, empty | 728 bytes |
+| Published status list, one revocation | 742 bytes |
+
+These figures replace the ones recorded before the bench was committed. They are slightly higher:
+the earlier harness used a shorter creator profile than the demo's, and `checkAccess` has since
+gained the status-list head digest (D-031). Nothing in the conclusions below moves.
 
 ## The finding
 
@@ -90,9 +101,10 @@ A production verifier's read, with the costs we can name:
 
 ## What to build, in order
 
-1. **`npm run bench`, committed, with the numbers above as a regression baseline.** A performance
-   claim in a deck that no script reproduces is exactly the kind of unsourced figure this project
-   exists to argue against. It runs in CI and fails on a 25% p95 regression.
+1. ~~**`npm run bench`, committed, with the numbers above as a regression baseline.**~~ **Built**
+   (`src/bench.ts`, D-032). A performance claim in a deck that no script reproduces is exactly the
+   kind of unsourced figure this project exists to argue against. It does not run in CI, for the
+   reason in Method.
 2. **A status-list fetch that is honest about its age.** The fetch returns the list *and* how old
    the copy is. `checkAccess` already records `statusCheckedAt`; the missing half is the verifier
    being unable to pretend it fetched when it read a cache. See

@@ -95,14 +95,23 @@ and `docs/ideas/consent-transparency-log.md` records the sliver as built and the
 
 Section Track 3.
 
-- [ ] `src/bench.ts` + `npm run bench`, reproducing the figures in
+- [x] `src/bench.ts` + `npm run bench`, reproducing the figures in
       `docs/engineering/latency-and-optimisation.md` on a stated machine
-  - [ ] **not** wired into `npm test` (timing in CI is noise)
-- [ ] `src/verifier/fuzz-check.ts`: seeded RNG, mutate presentation bytes, assert every mutation
+  - [x] **not** wired into `npm test` (timing in CI is noise)
+  - [x] gates p50 at 2x, not p95 at 25%: p95 moves 25-40% run to run here (D-032). The table in
+        the latency doc was re-recorded from the committed script
+- [x] `src/verifier/fuzz-check.ts`: seeded RNG, mutate presentation bytes, assert every mutation
       returns `allowed: false`, never throws, never hangs
-- [ ] `scripts/boundaries.mjs`: assert `src/companion/` imports only the receipt type
-- [ ] wire the fuzz check and the boundary check into `npm test`
-- [ ] `npm test`
+  - [x] substitutions only. Deleting a disclosure discloses *less*, which the verifier is right to
+        allow, so it is not an attack to assert against
+- [x] `scripts/boundaries.mjs`: assert `src/companion/` imports only the receipt type
+- [x] wire the fuzz check and the boundary check into `npm test`
+- [x] `npm test`
+
+The fuzzer paid for itself on its first run: 82 byte positions, all inside the disclosure segments,
+still verified. No tampered value ever reached the verifier, but an altered field was being reported
+as withheld. `checkAccess` now denies when disclosures sent do not equal fields accepted (D-033),
+and all 1,530 single-byte edits deny.
 
 ---
 

@@ -72,6 +72,15 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
   // Carried into denials too: how many fields were withheld stays true whatever the answer.
   const partial = { hiddenDigests };
 
+  // A disclosure whose digest matches nothing in the payload is dropped by the SD-JWT
+  // layer without complaint. Verification is still sound - the tampered value never
+  // reaches us - but the verifier would then report an altered field as merely withheld,
+  // and `hiddenDigests` would no longer equal what was actually held back. Sent and
+  // accepted have to match, or the presentation was edited in flight (code rule 5).
+  if (Object.keys(disclosed).length !== countSentDisclosures(check.presentation)) {
+    return denied('Part of this consent credential was altered, so it cannot be trusted.', partial);
+  }
+
   const validUntil = payload.validUntil;
   if (typeof validUntil !== 'string' || now >= new Date(validUntil)) {
     return denied('This consent has expired.', partial);
@@ -140,11 +149,20 @@ function flattenDisclosed(subject: unknown): Partial<Record<FieldPath, unknown>>
  * exactly the number of fields the holder withheld.
  */
 function countHiddenDigests(presentation: string): number {
-  const [jwt, ...disclosures] = presentation.split('~');
-  // A presentation ends with a trailing separator when there is no key-binding JWT.
-  const sent = disclosures.filter((part) => part.length > 0).length;
+  const [jwt] = presentation.split('~');
   const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
-  return countSdEntries(payload) - sent;
+  return countSdEntries(payload) - countSentDisclosures(presentation);
+}
+
+/**
+ * How many disclosures the holder put on the wire. A presentation ends with a trailing
+ * separator when there is no key-binding JWT, which is why empty segments are dropped.
+ */
+function countSentDisclosures(presentation: string): number {
+  return presentation
+    .split('~')
+    .slice(1)
+    .filter((part) => part.length > 0).length;
 }
 
 function countSdEntries(node: unknown): number {
