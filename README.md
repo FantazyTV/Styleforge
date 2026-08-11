@@ -32,7 +32,7 @@ calm.
 - `CLAUDE.md` - project context and working rules
 - `docs/plan/strategy-report.md` - the full research and strategy behind these choices
 - `architecture/overview.md` - how the pieces fit
-- `architecture/companion.md` - the companion, its design law, and its twelve states
+- `architecture/companion.md` - the companion, its design law, and its thirteen states
 - `architecture/threat-model.md` - how it fails, and what we did about it
 
 ## Status
