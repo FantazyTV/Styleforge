@@ -48,6 +48,7 @@ import {
   type Duration,
   type ReadRequest,
 } from './read-request.ts';
+import { purposeHistory, type PurposeHistory } from './purpose-history.ts';
 import { emitReceipt, type Receipt, type ReceiptLog } from './receipts.ts';
 
 /** Where this creator's status list is published, and where a verifier fetches it. */
@@ -204,6 +205,8 @@ export interface Snapshot {
     purposeText: string;
     duration: Duration;
     requestedAt: string;
+    /** Derived from the receipt log, for the creator to read. It gates nothing (U-6). */
+    history: PurposeHistory;
   }[];
   passes: {
     id: string;
@@ -577,23 +580,25 @@ export class Session {
   snapshot(): Snapshot {
     const receipts = [...this.receipts].reverse();
     const passes = [...this.passes.values()];
+    const pending = [...this.pending.values()].map(({ id, request }) => ({
+      id,
+      app: request.app.id,
+      appName: request.app.name,
+      fields: request.read.map((field) => ({
+        field,
+        justified: DISCLOSABLE_BY_PURPOSE[request.purpose].includes(field),
+      })),
+      purpose: request.purpose,
+      purposeText: PURPOSE_TEXT[request.purpose],
+      duration: request.duration,
+      requestedAt: request.requestedAt,
+      history: purposeHistory(this.receipts, request.app.id, request.purpose),
+    }));
     return {
       creator: { did: DEMO_PROFILE.did, card: DEMO_PROFILE.card, profile: DEMO_PROFILE },
       cardLookup: this.cardLookup,
       apps: DEMO_APPS,
-      pending: [...this.pending.values()].map(({ id, request }) => ({
-        id,
-        app: request.app.id,
-        appName: request.app.name,
-        fields: request.read.map((field) => ({
-          field,
-          justified: DISCLOSABLE_BY_PURPOSE[request.purpose].includes(field),
-        })),
-        purpose: request.purpose,
-        purposeText: PURPOSE_TEXT[request.purpose],
-        duration: request.duration,
-        requestedAt: request.requestedAt,
-      })),
+      pending,
       passes: passes.map((pass) => ({
         id: pass.id,
         app: pass.app,
@@ -628,7 +633,15 @@ export class Session {
       companion: companionState({
         receipts,
         activePasses: passes.filter((pass) => passStatus(pass) === 'active').length,
-        pendingRequests: this.pending.size,
+        pendingRequests: pending.length,
+        // The U-6 shape, reduced to a boolean before it crosses the boundary: an app we
+        // have never seen under this purpose, asking under the one purpose that would
+        // hand over contact details. The companion is told the shape, never the field.
+        unfamiliarAsk: pending.some(
+          (ask) =>
+            ask.history.firstTimeForThisApp &&
+            ask.fields.some((field) => field.field === 'contact' && field.justified),
+        ),
       }),
     };
   }

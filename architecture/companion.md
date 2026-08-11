@@ -25,13 +25,14 @@ one line if something better lands.
 
 ## States
 
-Twelve states, each keyed to a real event in the receipt stream or the verification path.
+Thirteen states, each keyed to a real event in the receipt stream or the verification path.
 
 | Event that produced it | State | What it tells the creator |
 | --- | --- | --- |
 | No active passes, no pending requests | Nesting, settled | Nobody holds access right now |
 | One or more passes active, no traffic | Perched, watching | Someone can read, nothing is reading |
 | Read request received, awaiting a decision | Head up, request held out | A decision is waiting for you |
+| That request is the first this app has made under a purpose that would unlock contact details (U-6) | Head tilted, request held out | A decision is waiting, and this app has not asked for this reason before |
 | Creator used Edit request to narrow it | Trimming | You granted less than was asked for |
 | Request denied | Turns away | Nothing was granted |
 | Disclosure made under an active pass | Glance toward the reader, field named | A read just happened, and which field |

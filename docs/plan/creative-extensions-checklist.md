@@ -32,14 +32,17 @@ Owners follow the build plan split: **A = integration/backend**, **B = credentia
 
 Section 1.1. Makes U-6 something the creator can see.
 
-- [ ] `src/verifier/purpose-history.ts`: `purposeHistory(log, app, purpose)`, pure, no I/O
-- [ ] `src/verifier/session.ts`: attach it to the pending request in `snapshot()`
-- [ ] `src/verifier/ui.html`: one plain-language sentence above the field checkboxes
-- [ ] `src/companion/state.ts`: state for a first-time purpose that would unlock `contact`
-  - [ ] the module's only import is still the receipt type
-- [ ] `src/verifier/session-check.ts`: assert the count rises and the flag flips on the second ask
-- [ ] `architecture/threat-model.md` U-6: change "planned" to what actually shipped
-- [ ] `npm test`
+- [x] `src/verifier/purpose-history.ts`: `purposeHistory(log, app, purpose)`, pure, no I/O
+- [x] `src/verifier/session.ts`: attach it to the pending request in `snapshot()`
+- [x] `src/verifier/ui.html`: one plain-language sentence above the field checkboxes
+- [x] `src/companion/state.ts`: state for a first-time purpose that would unlock `contact`
+  - [x] the module's only import is still the receipt type
+- [x] `src/verifier/session-check.ts`: assert the count rises and the flag flips on the second ask
+- [x] `architecture/threat-model.md` U-6: change "planned" to what actually shipped
+- [x] `npm test`
+
+Shipped as `head-tilted`, the thirteenth companion state (D-029). `architecture/companion.md`,
+`architecture/flows.md`, `README.md` and `src/companion/CLAUDE.md` carry the new count.
 
 ---
 
