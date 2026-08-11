@@ -138,6 +138,24 @@ known fix, not done.
 Self-issued credentials mean creator-held keys. Lose the key, lose the ability to revoke or reissue.
 Recovery is unaddressed in v1.
 
+### U-6 - Purpose laundering
+Purpose gates fields, and purpose is a **claim about intent**. Nothing in the system checks that the
+declared purpose matches the actual use, and nothing could: intent is not verifiable.
+
+The attack is not an attack on any mechanism. It uses every mechanism correctly. An agent that wants
+`contact` cannot add it to a signed request (T-2), so it makes a fresh, correctly signed request
+declaring `licensing`, which is the one purpose our matrix says justifies contact details. The
+signature verifies. The field is justified. The creator sees a legitimate-looking licensing request
+from a tool with no licensing business, and the whole weight of the defence falls on whether they
+notice - which is T-5 again, and T-5 is our least measured claim.
+
+Purpose binding stops an agent widening a request. It does not stop an agent choosing the purpose
+that unlocks what it wanted. Found while designing the adversarial benchmark in
+`docs/ideas/consent-dojo.md` rather than by writing code, and unmitigated. The nearest partial
+answers are behavioural, not cryptographic: a pass whose declared purpose never matches the tool's
+observable behaviour is visible in the receipt log, and an app asking for `licensing` for the first
+time is a different prompt from one that has asked fifty times.
+
 ---
 
 ## Deliberately not built
@@ -162,5 +180,6 @@ Recovery is unaddressed in v1.
 | Companion as a second data surface | Mitigated - receipt stream only, no values, no vote |
 | Consent fatigue | **Partial** - scoping helps; it's a UX problem |
 | Verifier ignores revocation | **Unsolved** - made detectable, not preventable, and shown in the demo |
+| Purpose laundering | **Unsolved** - purpose is a claim about intent, and intent is not verifiable |
 | Terms ≠ ownership | **Out of scope** - needs a rights registry |
 | Cross-verifier correlation | **Known gap** - BBS+ is the fix, not implemented |
