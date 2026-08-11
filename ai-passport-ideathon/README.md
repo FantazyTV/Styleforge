@@ -1,0 +1,43 @@
+# Consent Passport for Creators
+
+**AI Passport Ideathon - Egoist Machines**
+Team: Altruistic Humans · Track: Creative · Lane: Build
+
+---
+
+A creator's consent should travel with their work.
+
+Today it doesn't. A creator can post terms on their site, add Content Credentials to a file, or
+put a licence in a footer - and none of it survives contact with the AI tools and agents that
+actually consume the work. Consent is stated once, in one place, and then decays.
+
+This project attaches consent to the **AI Passport** instead of to the file or the site: a
+verifiable credential describing what may be done with a creator's work, style, and likeness,
+which a requesting app can check, which discloses only the fields relevant to the stated purpose,
+which expires, and which the creator can **revoke** - with the revocation visibly taking effect
+downstream.
+
+## The demo, in one line
+
+A creator grants an AI tool a scoped, time-bound pass; the tool proves compliance; the creator
+revokes it; the tool's next check fails - live, on screen, in under ten seconds.
+
+A companion called Pica sits beside the receipt log and moves only when something actually
+happened: a read, a proposal, a revocation, a verifier that acted without re-checking. It never
+moves on a timer, and when it cannot see the status list it goes translucent rather than looking
+calm.
+
+## Where to start reading
+
+- `CLAUDE.md` - project context and working rules
+- `docs/plan/strategy-report.md` - the full research and strategy behind these choices
+- `architecture/overview.md` - how the pieces fit
+- `architecture/companion.md` - the companion, its design law, and its twelve states
+- `architecture/threat-model.md` - how it fails, and what we did about it
+
+## Status
+
+Prototype built for a one-week ideathon. The Egoist memory API is pre-GA and not self-serve, so
+the memory half of the loop runs against a spec-faithful stub of the documented shapes. The public
+card surface is a real MCP integration. See `docs/research/ai-passport-primitives.md` for the
+line between the two.
