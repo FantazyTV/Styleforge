@@ -114,7 +114,7 @@ reads the sentence, the log is not.
 Not a user flow. The companion subscribes to the receipt stream and renders state from it.
 
 1. A receipt lands (read, write-proposed, revocation, or a failed check).
-2. The state machine maps it to exactly one of the twelve states in `companion.md`.
+2. The state machine maps it to exactly one of the thirteen states in `companion.md`.
 3. The transition is written to the transition log, so any state traces back to its receipt.
 
 It receives field names and never field values, holds no second data path, and has no vote in

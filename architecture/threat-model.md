@@ -165,11 +165,14 @@ behavioural, not cryptographic: a pass whose declared purpose never matches the 
 behaviour is visible in the receipt log, and an app asking for `licensing` for the first time is a
 different prompt from one that has asked fifty times.
 
-**Planned, not built: the first-time-purpose signal.** `docs/plan/creative-extensions.md` 1.1 makes
-the second of those answers real. A pure function over the receipt log tells the request card
-whether this app has ever asked for this purpose before and what it has asked for instead, and the
-creator is shown that sentence before the checkboxes. It is derived from the log alone, holds no
-authority over the decision, and its cost is that it can only speak about apps we have already seen.
+**Partial answer, built: the first-time-purpose signal.** `src/verifier/purpose-history.ts` makes
+the second of those answers real. It is a pure function over the receipt log: it counts how many
+times this app has asked this creator for this purpose and collects what else that app has appeared
+under, and `src/verifier/ui.html` puts that sentence above the checkboxes, before the creator
+decides. When the ask is a first one under a purpose that would unlock contact details, the
+companion holds the request out with its head tilted rather than straight. All of it is derived
+from the log alone, none of it holds any authority over the decision, and its cost is that it can
+only speak about apps we have already seen.
 
 **Why that is a partial answer and not a fix.** It does not verify intent, because intent is not
 verifiable. It moves the defence from *the creator reads carefully* to *the creator is told
