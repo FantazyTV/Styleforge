@@ -87,22 +87,30 @@ Pica. Design law and the twelve states are in `architecture/companion.md`; the c
 and cut the companion entirely (D-015, option 1). It is the designated cut path and dropping it
 costs nothing that is scored.
 
-- [ ] The revocation flip works end to end
-- [ ] Receipts are emitted on every read and proposed write
-- [ ] At least 12 hours remain
+- [x] The revocation flip works end to end
+- [x] Receipts are emitted on every read and proposed write
+- [x] At least 12 hours remain
 
 Then:
 
-- [ ] **B:** State machine over the receipt stream. Ten of the twelve states are enough for the
+- [x] **B:** State machine over the receipt stream. Ten of the twelve states are enough for the
       demo; `stale` and `unverifiable` are not optional, they are the two that carry the argument.
-- [ ] **B:** Subscribe to the receipt stream only. No second data path, no access to field values.
-- [ ] **B:** Transition log, so any state can be traced back to the receipt that caused it. This is
+- [x] **B:** Subscribe to the receipt stream only. No second data path, no access to field values.
+- [x] **B:** Transition log, so any state can be traced back to the receipt that caused it. This is
       what makes the design law checkable rather than claimed.
-- [ ] **B:** Verify the companion holds no code path to a verification result (root CLAUDE.md, code
+- [x] **B:** Verify the companion holds no code path to a verification result (root CLAUDE.md, code
       rule 4).
 
 **Exit condition:** the companion moves only when a receipt lands, and going offline produces the
 translucent state rather than a calm one.
+
+**Met**, 2026-08-11, after Phase 3 rather than before it. `src/companion/state.ts` is one pure
+function from the receipt log to one state; `Session.snapshot()` calls it and the page draws it in
+the sticky header, so Pica is in frame during the revocation moment without competing with it. All
+twelve states are built. Eleven are derived server-side from receipts; `translucent` is set by the
+page when the stream drops, because that blindness is a thing only the reader can observe (D-026).
+There is no separate transition log: the state names the receipt id under it and `demo:check`
+replays the whole log asserting that every state traces to a row that is actually in it.
 
 ## Phase 3 - The inbox and the adversarial layer (4h)
 

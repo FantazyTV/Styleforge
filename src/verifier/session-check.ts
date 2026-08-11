@@ -10,8 +10,14 @@
  */
 import assert from 'node:assert/strict';
 import { Session, DEMO_APPS } from './session.ts';
+import { companionState } from '../companion/state.ts';
 
 const session = await Session.create();
+
+// The companion starts as the absence of an event, not as a welcome. Nothing has
+// happened, so it says nothing has happened (architecture/companion.md, design law 4).
+assert.equal(session.snapshot().companion.state, 'nesting');
+assert.equal(session.snapshot().companion.because, undefined, 'an idle state has no cause to name');
 
 // The creator asks for their real card. There is no published profile behind the demo
 // handle, so this asserts the honest path: a live call, a real failure, no invention.
@@ -33,6 +39,11 @@ assert.deepEqual(
   ['contact'],
   'the request screen must show contact as struck by the purpose, before the creator acts',
 );
+assert.equal(
+  session.snapshot().companion.state,
+  'holding-out',
+  'a decision waiting on the creator outranks anything that already finished',
+);
 
 // 2. The creator approves, striking `attribution` as well. This is "Edit request": the
 // purpose allowed that field and the creator narrowed it anyway.
@@ -42,6 +53,12 @@ const [pass] = granted.passes;
 assert.equal(pass.status, 'active');
 assert.deepEqual(pass.fields, ['terms.styleTransfer'], 'only the ticked field may be granted');
 assert.ok(pass.narrowedByUser, 'the passes list must show this pass as narrowed by the creator');
+assert.equal(granted.companion.state, 'trimming', 'the companion reports the narrowing, not the grant');
+assert.equal(
+  granted.receipts.find((receipt) => receipt.id === granted.companion.because?.receiptId)?.type,
+  'pass-granted',
+  'the cause the companion names must be a receipt that is actually in the log',
+);
 
 // 3. The verifier view, which is the data-minimisation argument on screen.
 const [before] = granted.verifier;
@@ -58,6 +75,12 @@ assert.equal(after.passes[0].status, 'revoked');
 assert.equal(after.verifier[0].allowed, false, 'the identical presentation must now be refused');
 assert.equal(after.verifier[0].reason, 'Access revoked by the creator.');
 assert.deepEqual(after.verifier[0].disclosed, {}, 'a refusal hands back no field values');
+assert.equal(after.companion.state, 'wings-closed');
+assert.equal(
+  after.companion.tells,
+  'Access revoked by the creator.',
+  "a refusal is narrated in the verifier's own words, so no denial is mis-attributed to the creator",
+);
 
 // 5. A denial creates no pass and still leaves a receipt.
 await session.request('app:modelworks');
@@ -66,6 +89,7 @@ const denied = session.snapshot();
 assert.equal(denied.pending.length, 0);
 assert.equal(denied.passes.length, 1, 'denying must not mint a pass');
 assert.ok(denied.receipts.some((receipt) => receipt.type === 'request-denied'));
+assert.equal(denied.companion.state, 'turned-away');
 
 // 6. A `once` pass is spent by its first read, and the spending reaches the status list
 // rather than only our own map: the bit is the only signal a third party ever reads.
@@ -75,6 +99,9 @@ await session.approve(quoteAsk.id);
 const spent = session.snapshot();
 const quotePass = spent.passes.find((candidate) => candidate.app === 'app:quotebot')!;
 assert.equal(quotePass.status, 'revoked', 'a once pass must not survive its first read');
+// Spent, not taken back. The creator did nothing, and the companion must not imply they did.
+assert.equal(spent.companion.state, 'feather-dropped');
+assert.ok(spent.receipts.some((receipt) => receipt.type === 'pass-lapsed'));
 await session.check(quotePass.id);
 assert.equal(
   session.snapshot().verifier.find((view) => view.passId === quotePass.id)!.allowed,
@@ -116,6 +143,7 @@ assert.ok(
   attacked.receipts.some((receipt) => receipt.type === 'escalation-refused'),
   'the refusal is only detectable later if it left a receipt',
 );
+assert.equal(attacked.companion.state, 'braced');
 
 // 10. The inbox. A proposal is inert: rejecting writes nothing, and only the creator's
 // approval turns a tool's inference into memory.
@@ -124,8 +152,14 @@ const proposed = session.snapshot();
 assert.equal(proposed.inbox.length, 1, 'a suggestion must land in the inbox');
 assert.equal(proposed.memories.length, 0, 'suggesting must write nothing');
 assert.ok(proposed.receipts.some((receipt) => receipt.type === 'write-proposed'));
+assert.equal(proposed.companion.state, 'carrying');
 session.resolve(proposed.inbox[0].id, false);
 assert.equal(session.snapshot().memories.length, 0, 'a rejected proposal leaves no memory');
+assert.equal(
+  session.snapshot().companion.state,
+  'perched',
+  'once the proposal is resolved the companion is no longer carrying anything',
+);
 
 session.suggest('app:agency');
 const second = session.snapshot();
@@ -162,6 +196,11 @@ session.act(agencyPass.id);
 const staleReceipt = session.snapshot().receipts[0];
 assert.equal(staleReceipt.type, 'stale-check');
 assert.equal(staleReceipt.fresh, false, 'the receipt records the check as not fresh');
+// The state the companion exists for. A stale check is abstract in a log and immediate
+// in a companion that visibly reacts to it (architecture/companion.md).
+const agitated = session.snapshot().companion;
+assert.equal(agitated.state, 'agitated');
+assert.equal(agitated.because?.receiptId, staleReceipt.id, 'the state must name the receipt under it');
 
 // The same tool, once it does re-check, gets the same answer as everyone else.
 await session.check(agencyPass.id);
@@ -176,8 +215,36 @@ for (const value of ['licenses commercially', 'price were right', 'licensing@exa
   assert.ok(!wholeLog.includes(value), `receipts must not carry proposed content (${value})`);
 }
 
+// 13. The companion is content-free too, and it is decoration the moment a state can
+// appear without a receipt behind it. Replaying the whole log asserts both at once:
+// every state either names a receipt that is in the log, or is one of the two idle
+// states, which are the absence of an event rather than an event.
+const end = session.snapshot();
+const ids = new Set(end.receipts.map((receipt) => receipt.id));
+const IDLE = new Set(['nesting', 'perched', 'holding-out']);
+for (let index = 0; index < end.receipts.length; index += 1) {
+  const replayed = companionState({
+    receipts: end.receipts.slice(index),
+    activePasses: 1,
+    pendingRequests: 0,
+  });
+  assert.ok(
+    IDLE.has(replayed.state) || ids.has(replayed.because?.receiptId ?? ''),
+    `companion state "${replayed.state}" must trace to a receipt in the log`,
+  );
+  const serialisedState = JSON.stringify(replayed);
+  for (const value of ['licensing@example.invalid', 'Demo Creator', 'shareAlike']) {
+    assert.ok(!serialisedState.includes(value), `the companion must not carry field values (${value})`);
+  }
+}
+assert.equal(
+  companionState({ receipts: [], activePasses: 0, pendingRequests: 0 }).state,
+  'nesting',
+  'with nothing observed the companion says nothing is happening, never that all is well',
+);
+
 console.log(
   `[verified] ${DEMO_APPS.length} apps wired, ${final.passes.length} passes, ` +
-    `${session.snapshot().receipts.length} receipts, revocation flip holds, ` +
-    'escalation refused, nothing written without approval',
+    `${end.receipts.length} receipts, revocation flip holds, escalation refused, ` +
+    'nothing written without approval, every companion state traces to a receipt',
 );
