@@ -21,6 +21,20 @@ which a requesting app can check, which discloses only the fields relevant to th
 which expires, and which the creator can **revoke** - with the revocation visibly taking effect
 downstream.
 
+## Try it
+
+- **Live, no install:** [passport.ahmedxsaad.me/demo](https://passport.ahmedxsaad.me/demo)
+- **Locally, from a clean clone:**
+
+  ```bash
+  npm install
+  npm test        # the whole loop, plus the fail-closed and boundary gates
+  npm run demo    # both screens at localhost:4173
+  ```
+
+  Node 20+ (types are stripped natively, no build step). `npm run dojo` runs the adversarial
+  benchmark; `npm run bench` reproduces the latency table.
+
 ## The demo, in one line
 
 A creator grants an AI tool a scoped, time-bound pass; the tool proves compliance; the creator
