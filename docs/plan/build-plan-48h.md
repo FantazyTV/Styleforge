@@ -1,0 +1,147 @@
+# Build plan - the remaining hours
+
+**Now:** 11 Aug 2026. **Deadline:** 12 Aug, 11:45pm BST. **Realistic working time: ~30 hours across
+two people.** This plan is scoped to that, not to 48.
+
+Two engineers. Split by **A = integration/backend**, **B = credentials/frontend**. Sync at each
+checkpoint.
+
+---
+
+## Phase 0 - Ground truth (1.5h, both)
+
+The one phase where being wrong is expensive later.
+
+- [ ] **A:** Add the MCP server and **introspect the six tools' real parameter schemas.**
+      `claude mcp add --transport http egoist-cards https://ego.ist/api/cards/mcp`
+      Write what you find into `docs/research/ai-passport-primitives.md`. Do not code against
+      guesses.
+- [ ] **A:** Confirm `read_public_profile` returns something usable for a real creator card.
+- [ ] **B:** Pick the credential stack and verify the libraries actually work before committing -
+      VC 2.0 + SD-JWT (RFC 9901) + Bitstring Status List v1.0. Get one credential signed and one
+      selective disclosure verified end-to-end in a scratch file.
+- [ ] **Both:** Submit the `passport.ego.ist` request-access form. Costs nothing, might land.
+- [ ] **Decision gate:** if the SD-JWT library fight exceeds 90 minutes, fall back to plain signed
+      JWS with per-field hashes and *say so* in the docs. The concept scores; the library doesn't.
+
+**Exit condition:** a real MCP call returning real data, and one signed credential verifying.
+If Phase 0 doesn't exit by hour 2, cut scope immediately - see Contingencies.
+
+---
+
+## Phase 1 - The spine (5h)
+
+Build the loop end to end, ugly. No styling.
+
+- [ ] **A:** Verifier service - issues a read request carrying `read:[...]`, `purpose`, `duration`.
+- [ ] **A:** Pass store - a pass is (app, category, duration, status). In memory is fine.
+- [ ] **B:** Consent credential schema - allowed uses, attribution required, no-training flag,
+      likeness/voice scope, expiry. See `architecture/data-model.md`.
+- [ ] **B:** Issue -> hold -> present, with selective disclosure driven by the request's declared
+      purpose.
+- [ ] **Both:** Status list wired so a pass can be marked revoked and a verifier check reads it.
+
+**Exit condition: the revocation flip works in a terminal.** Nothing else matters until this does.
+
+---
+
+## Phase 2 - The demo surface (6h)
+
+Now make it visible. This is what the judge actually sees.
+
+- [ ] **B:** Creator view - the card (real, from MCP), the terms, the live passes list.
+- [ ] **B:** The **request screen**: company, fields, purpose, duration, and
+      **Approve / Edit request / Deny**. The *Edit request* path is the highest-value UI detail in
+      the build - it is the clearest possible expression of "user control." Do not skip it.
+- [ ] **A:** Verifier view - what the tool asked for, what it received, what it did *not* receive.
+      Showing the withheld fields as withheld is the whole data-minimisation argument, visually.
+- [ ] **A:** **Receipt log** - content-free, one entry per read and per proposed write.
+- [ ] **B:** The revocation button, and the verifier's check flipping to invalid on screen.
+
+**Exit condition:** you can perform the ten-second revocation moment for a stranger without
+narrating what they're supposed to be seeing.
+
+---
+
+## Phase 2.5 - The companion (3h, B) [gated]
+
+Pica. Design law and the twelve states are in `architecture/companion.md`; the choice is ADR-005.
+
+**Preconditions, all three required before this phase starts.** If any is unmet, skip to Phase 3
+and cut the companion entirely (D-015, option 1). It is the designated cut path and dropping it
+costs nothing that is scored.
+
+- [ ] The revocation flip works end to end
+- [ ] Receipts are emitted on every read and proposed write
+- [ ] At least 12 hours remain
+
+Then:
+
+- [ ] **B:** State machine over the receipt stream. Ten of the twelve states are enough for the
+      demo; `stale` and `unverifiable` are not optional, they are the two that carry the argument.
+- [ ] **B:** Subscribe to the receipt stream only. No second data path, no access to field values.
+- [ ] **B:** Transition log, so any state can be traced back to the receipt that caused it. This is
+      what makes the design law checkable rather than claimed.
+- [ ] **B:** Verify the companion holds no code path to a verification result (root CLAUDE.md, code
+      rule 4).
+
+**Exit condition:** the companion moves only when a receipt lands, and going offline produces the
+translucent state rather than a calm one.
+
+## Phase 3 - The inbox and the adversarial layer (4h)
+
+- [ ] **A:** `suggest:` proposal -> inbox -> approve/reject. Nothing writes silently.
+- [ ] **A:** **Purpose-binding**: the purpose is inside the signed request, so injected text cannot
+      widen scope. Build the attempted-escalation case and show it failing.
+- [ ] **B:** Freshness requirement - a verifier that doesn't re-check the status list produces a
+      stale-check receipt, making non-compliance *visible* even though it can't be prevented.
+- [ ] **Both:** Write `architecture/threat-model.md` properly, including the risks you did **not**
+      solve.
+
+---
+
+## Phase 4 - Packaging (6h)
+
+Start this **no later than 8 hours before the deadline.** Teams lose here, not in the build.
+
+- [ ] **B:** Demo video, **under 3 minutes**, ending on the revocation flip. Script it; don't
+      improvise. Record twice. The companion is the second signal in that moment and never the
+      first: if it is doing the explaining, the verifier view is not clear enough.
+- [ ] **A:** Deck - problem -> demo -> architecture diagram -> misuse/mitigation table -> v1 scope and
+      what v1 deliberately omits.
+- [ ] **A:** README readable by a non-engineer. Clean clone, runs.
+- [ ] **B:** Fill every Devpost field per `docs/brief/submission-checklist.md`, in Egoist's
+      vocabulary.
+- [ ] **Both:** Source-check pass. Every figure labelled by type. No claim of an API call we didn't
+      make.
+
+---
+
+## Phase 5 - Submit (2h buffer, mandatory)
+
+- [ ] Submit with **at least two hours to spare.** Devpost cutoffs are hard and the final hour is
+      the worst time to discover an upload problem.
+- [ ] Verify from a logged-out browser that the links resolve.
+
+---
+
+## Contingencies
+
+| If | Then |
+|---|---|
+| MCP introspection fails entirely | Build against the public card *page*, document the blocker honestly, keep everything else |
+| SD-JWT libraries eat >90 min | Signed JWS + per-field hashes; explain the tradeoff in the docs |
+| Running >4h behind at Phase 2 exit | Cut the companion first (Phase 2.5), then the inbox. Keep revocation, receipts, purpose-binding |
+| Running >8h behind | Cut to: real MCP read + revocation flip + receipts + threat model. That still scores on all three criteria |
+| Erin replies granting memory API access | Pivot the memory half to real calls - but only if ≥12h remain. Otherwise note it and keep the stub |
+
+## The three things that must ship
+
+If everything else burns:
+
+1. **The revocation flip**, demonstrated live
+2. **Content-free receipts** for every access
+3. **The threat model**, including unsolved risks
+
+Those three map one-to-one onto the three judging criteria. Everything else, the companion
+included, is upside.
