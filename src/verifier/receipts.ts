@@ -1,0 +1,48 @@
+/**
+ * The receipt log. Append-only, and content-free.
+ *
+ * Content-free means the log proves *that* `terms.styleTransfer` was accessed, never
+ * *that it said false*. An audit log that leaks the data it audits is a second copy of
+ * the problem. A read with no receipt is a bug, not an omission (root CLAUDE.md, code
+ * rule 6).
+ */
+import { randomUUID } from 'node:crypto';
+import { ALL_FIELDS, type FieldPath, type Purpose } from '../credentials/terms.ts';
+
+/** Phase 1 events. `write-proposed` and `stale-check` arrive with the inbox in Phase 3. */
+export type ReceiptType = 'pass-granted' | 'read' | 'revocation' | 'denied';
+
+export interface Receipt {
+  id: string;
+  type: ReceiptType;
+  app: string;
+  /** Which fields, never their values. */
+  fieldsAccessed: FieldPath[];
+  purpose: Purpose;
+  passId: string;
+  /** When the verifier last read the status list, so a stale check is visible later. */
+  statusCheckedAt?: string;
+  /** Present on denials: why access was refused, in the creator's language. */
+  reason?: string;
+  at: string;
+}
+
+export type ReceiptLog = Receipt[];
+
+const KNOWN_FIELDS = new Set<string>(ALL_FIELDS);
+
+/**
+ * Append a receipt.
+ *
+ * The field list is checked against the known field paths at runtime as well as in the
+ * type system: the one way a value could leak into this log is a caller passing data
+ * where a field name belongs, and that is worth catching rather than trusting.
+ */
+export function emitReceipt(log: ReceiptLog, receipt: Omit<Receipt, 'id' | 'at'>): Receipt {
+  for (const field of receipt.fieldsAccessed) {
+    if (!KNOWN_FIELDS.has(field)) throw new Error(`receipt field "${field}" is not a known field path`);
+  }
+  const entry: Receipt = { ...receipt, id: randomUUID(), at: new Date().toISOString() };
+  log.push(entry);
+  return entry;
+}
