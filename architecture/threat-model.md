@@ -113,6 +113,15 @@ not the *dishonest* one. Shortening credential lifetimes narrows the window; it 
 and the endpoint of that argument is a credential so short-lived it is an online check with extra
 steps.
 
+**Planned, not built: the head digest.** `docs/plan/creative-extensions.md` 2.2 carries the sha256
+of the published status list on every `read` and `stale-check` receipt. Today staleness is a
+comparison *we* perform and report; with the digest, the verifier's own receipt names the head it
+read, and an old digest sitting beside the current one is evidence rather than our word. That is a
+change in kind, from deniable to non-repudiable, and it is the cheap sliver of
+`docs/ideas/consent-transparency-log.md`. It is not a Merkle tree, there are no inclusion proofs,
+and there is no auditor. **The limit above is unchanged by it**: a verifier that emits no receipts
+still emits no receipts, and the digest is worth exactly as much as the log it appears in.
+
 This is the honest ceiling of the whole design. It is also the right place to note that
 **revocation infrastructure fails in practice**: the Nikon Z6 III C2PA support suspension after a
 Sept 2025 signing-key vulnerability required full certificate revocation, and the disruption was
@@ -151,10 +160,39 @@ notice - which is T-5 again, and T-5 is our least measured claim.
 
 Purpose binding stops an agent widening a request. It does not stop an agent choosing the purpose
 that unlocks what it wanted. Found while designing the adversarial benchmark in
-`docs/ideas/consent-dojo.md` rather than by writing code, and unmitigated. The nearest partial
-answers are behavioural, not cryptographic: a pass whose declared purpose never matches the tool's
-observable behaviour is visible in the receipt log, and an app asking for `licensing` for the first
-time is a different prompt from one that has asked fifty times.
+`docs/ideas/consent-dojo.md` rather than by writing code. The nearest partial answers are
+behavioural, not cryptographic: a pass whose declared purpose never matches the tool's observable
+behaviour is visible in the receipt log, and an app asking for `licensing` for the first time is a
+different prompt from one that has asked fifty times.
+
+**Planned, not built: the first-time-purpose signal.** `docs/plan/creative-extensions.md` 1.1 makes
+the second of those answers real. A pure function over the receipt log tells the request card
+whether this app has ever asked for this purpose before and what it has asked for instead, and the
+creator is shown that sentence before the checkboxes. It is derived from the log alone, holds no
+authority over the decision, and its cost is that it can only speak about apps we have already seen.
+
+**Why that is a partial answer and not a fix.** It does not verify intent, because intent is not
+verifiable. It moves the defence from *the creator reads carefully* to *the creator is told
+something they could not otherwise know*, which is still T-5 wearing a different hat, and T-5 is
+our least measured claim. A patient agent that establishes a `licensing` history before it needs one
+defeats it entirely. Recording that here rather than letting the demo imply otherwise.
+
+---
+
+## Known gap - presentation replay
+
+*A presentation is a bearer token: whoever holds the bytes can present them.*
+
+Our disclosures carry no key binding, so a presentation intercepted or copied from app A can be
+replayed by app B for as long as the credential is valid and unrevoked. This is narrower than it
+sounds - the pass, the status list and `validUntil` all still apply, so a replay cannot outlive a
+revocation by any longer than an honest read can - but the presentation itself authenticates
+nothing about who is presenting it.
+
+**Known fix, not implemented.** SD-JWT key binding is supported by the stack and unused.
+`docs/plan/creative-extensions.md` 2.3 plans it, gated on checking the installed API first. It is
+also the honest prerequisite for `docs/ideas/attenuable-passes.md`, whose macaroon construction is
+otherwise a bearer credential layered on a bearer credential.
 
 ---
 
@@ -183,3 +221,10 @@ time is a different prompt from one that has asked fifty times.
 | Purpose laundering | **Unsolved** - purpose is a claim about intent, and intent is not verifiable |
 | Terms ≠ ownership | **Out of scope** - needs a rights registry |
 | Cross-verifier correlation | **Known gap** - BBS+ is the fix, not implemented |
+| Presentation replay | **Known gap** - SD-JWT key binding is the fix, not implemented |
+
+Five mitigated, one partial, two unsolved, one out of scope, two known gaps. The two rows to read
+first are the unsolved pair. Both have planned partial answers in
+`docs/plan/creative-extensions.md`, and neither answer closes them: a head digest makes a stale
+verifier undeniable without making it honest, and a first-time-purpose signal tells the creator
+something useful without making intent verifiable.
