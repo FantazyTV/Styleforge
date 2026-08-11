@@ -29,6 +29,7 @@ import {
   type Proposal,
 } from '../passport-client/memory-inbox.ts';
 import { readPublicProfile, type ProfileResult } from '../passport-client/cards-mcp.ts';
+import { companionState, type CompanionView } from '../companion/state.ts';
 import { checkAccess, type AccessDecision } from './check-access.ts';
 import {
   consumePass,
@@ -234,6 +235,8 @@ export interface Snapshot {
   memories: Memory[];
   escalation: RefusedEscalation | null;
   receipts: Receipt[];
+  /** Derived from the receipts above and nothing else. See `src/companion/state.ts`. */
+  companion: CompanionView;
 }
 
 /**
@@ -346,7 +349,7 @@ export class Session {
     this.pending.delete(requestId);
 
     const pass = grantPass(this.passes, this.statusList, entry.request, grantedFields);
-    this.receipt('pass-granted', pass);
+    this.receipt('pass-granted', pass, { narrowed: pass.narrowedByUser });
 
     const presentation = await issuePresentation(this.passport, {
       fields: pass.grantedFields,
@@ -409,7 +412,8 @@ export class Session {
       // the status list, because the bit is the only signal a third-party verifier
       // reads: a pass that is "used up" only in our own map is not revoked at all.
       if (decision.allowed) consumePass(pass);
-      if (passStatus(pass) !== 'active' && !pass.revoked) {
+      const lapsed = passStatus(pass) !== 'active' && !pass.revoked;
+      if (lapsed) {
         revokePass(this.passes, this.statusList, pass.id);
         await this.republish();
       }
@@ -417,6 +421,14 @@ export class Session {
         statusCheckedAt: decision.statusCheckedAt,
         reason: decision.allowed ? undefined : decision.reason,
       });
+      // Logged after the read it ended, because a pass spent by its own first read
+      // lapses because of that read. The creator's question is "why did this stop",
+      // and the answer is the later of the two entries.
+      if (lapsed) {
+        this.receipt('pass-lapsed', pass, {
+          reason: 'This pass ran out on its own terms. You did not have to do anything.',
+        });
+      }
     }
   }
 
@@ -563,6 +575,8 @@ export class Session {
 
   /** Everything both screens draw. Values appear only where a verifier legitimately got them. */
   snapshot(): Snapshot {
+    const receipts = [...this.receipts].reverse();
+    const passes = [...this.passes.values()];
     return {
       creator: { did: DEMO_PROFILE.did, card: DEMO_PROFILE.card, profile: DEMO_PROFILE },
       cardLookup: this.cardLookup,
@@ -580,7 +594,7 @@ export class Session {
         duration: request.duration,
         requestedAt: request.requestedAt,
       })),
-      passes: [...this.passes.values()].map((pass) => ({
+      passes: passes.map((pass) => ({
         id: pass.id,
         app: pass.app,
         appName: this.appNames.get(pass.app) ?? pass.app,
@@ -610,7 +624,12 @@ export class Session {
       inbox: [...this.inbox.pending.values()],
       memories: [...this.inbox.accepted],
       escalation: this.escalation,
-      receipts: [...this.receipts].reverse(),
+      receipts,
+      companion: companionState({
+        receipts,
+        activePasses: passes.filter((pass) => passStatus(pass) === 'active').length,
+        pendingRequests: this.pending.size,
+      }),
     };
   }
 
@@ -639,7 +658,7 @@ export class Session {
   private receipt(
     type: Receipt['type'],
     pass: Pass,
-    extra: { statusCheckedAt?: string; reason?: string } = {},
+    extra: { statusCheckedAt?: string; reason?: string; narrowed?: boolean } = {},
   ): void {
     emitReceipt(this.receipts, {
       type,

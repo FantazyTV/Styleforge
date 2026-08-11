@@ -15,12 +15,15 @@ import { ALL_FIELDS, type FieldPath, type Purpose } from '../credentials/terms.t
  * recorded whether or not it is ever accepted, so a tool cannot propose quietly.
  * `stale-check` is a tool acting on an answer older than the published status list
  * (threat-model U-1), and `escalation-refused` is a widened request failing its own
- * signature (T-2).
+ * signature (T-2). `pass-lapsed` is a pass ending on its own terms rather than by the
+ * creator's hand, which is a different fact from `revocation` and reads differently to
+ * the creator even though the status-list bit ends up in the same place.
  */
 export type ReceiptType =
   | 'pass-granted'
   | 'read'
   | 'revocation'
+  | 'pass-lapsed'
   | 'denied'
   | 'request-denied'
   | 'write-proposed'
@@ -41,6 +44,12 @@ export interface Receipt {
   passId?: string;
   /** Which inbox proposal this was, so an approval traces back to its proposal. */
   proposalId?: string;
+  /**
+   * On `pass-granted`: whether the creator struck fields the purpose would have
+   * allowed. That a grant was narrowed is a fact about the grant, not a field value,
+   * so the log can carry it and the companion can report it.
+   */
+  narrowed?: boolean;
   /** When the verifier last read the status list, so a stale check is visible later. */
   statusCheckedAt?: string;
   /**

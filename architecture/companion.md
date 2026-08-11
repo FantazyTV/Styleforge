@@ -61,6 +61,41 @@ the companion is doing the explaining, the verifier view is not clear enough.
 If time allows, the stale-check state gets its own fifteen seconds after the revocation moment,
 because it is the part a security researcher will want to talk about.
 
+## As built
+
+`src/companion/state.ts` is one pure function, `companionState`, from `(receipts, activePasses,
+pendingRequests)` to one state. Its only import is the receipt type, so there is no code path from
+here to a verification result. `Session.snapshot()` calls it; `ui.html` draws the posture, the
+sentence, and the id of the receipt underneath it.
+
+Three things the table above did not say, discovered by building it:
+
+1. **Precedence.** A request awaiting a decision outranks every finished event, because it is an
+   obligation on the creator rather than a report to them. Below that, the state is the newest
+   receipt and nothing else, with one exception: a grant is always chased by the verifier's own
+   first read, so the grant wins that pairing. Without it, `Trimming` could never appear and would
+   be a state that cannot happen, which by design law 1 means it comes out.
+2. **`pass-lapsed` had to become a receipt.** A pass ending on its own terms was previously
+   indistinguishable in the log from one the creator revoked. Since the companion may only render
+   what the log holds, `Feather drops` could not exist until the log could tell them apart. The
+   state forced the log to get more honest, which is the right direction for that pressure to run.
+3. **A refusal speaks in the verifier's words.** `Wings close` carries the reason from the receipt,
+   so a denial caused by an unreachable revocation list is never narrated as something the creator
+   did.
+
+There is no separate transition log. The receipt log is the transition log: each state carries the
+`receiptId` that produced it, and `npm run demo:check` replays every suffix of the log and asserts
+that each resulting state either names a receipt present in that log or is one of the two idle
+states, which are the absence of an event rather than an event.
+
+`Translucent` is the one state the page sets for itself, on `EventSource.onerror`. The blindness it
+reports is the browser losing the receipt stream, and a server that is still running cannot observe
+that. Deriving it server-side would have meant simulating it, which is the decorative failure this
+design law exists to prevent. Cost, stated plainly: the status-list-unreachable half of that row is
+not separately reachable in the demo, because no demo path makes the list unreachable. A refusal for
+that reason renders as `Wings close` carrying the verifier's own "the revocation list could not be
+reached" text, which is honest but is not the greyed-out posture.
+
 ## What it must never do
 
 1. Move on a timer, breathe, blink, or idle-animate. Motion implies an event.

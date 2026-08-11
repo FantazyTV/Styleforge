@@ -23,10 +23,52 @@
     margin: 0; background: var(--paper); color: var(--ink);
     font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  header { padding: 14px 22px; border-bottom: 1px solid var(--line); display: flex;
-           align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header { padding: 10px 22px; border-bottom: 1px solid var(--line); display: flex;
+           align-items: center; gap: 14px; flex-wrap: wrap;
+           position: sticky; top: 0; z-index: 5; background: var(--paper); }
   header h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
   header p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  /* Pica. Every rule here is a static posture: the companion moves when a receipt
+     lands and never otherwise, so there is no keyframe animation in this block
+     (architecture/companion.md, "What it must never do", 1). */
+  .pica { display: flex; align-items: center; gap: 12px; margin-left: auto;
+          padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 10px;
+          background: var(--card); min-width: 330px; }
+  .pica svg { flex: none; overflow: visible; }
+  .pica .posture { font-size: 13px; font-weight: 600; margin: 0; }
+  .pica .tells { font-size: 13px; color: var(--muted); margin: 1px 0 0; }
+  .pica .stamp { margin-top: 2px; }
+  .pica[data-state="agitated"] .posture, .pica[data-state="braced"] .posture { color: var(--warn); }
+  .pica[data-state="wings-closed"] .posture { color: var(--no); }
+  /* Never cheerful when blind (design law 2). This is the only state the page sets
+     for itself, because losing the stream is a thing only the page can observe. */
+  .pica[data-state="translucent"] { opacity: 0.45; filter: grayscale(1); }
+  .pica g, .pica path, .pica circle, .pica ellipse {
+    transform-box: fill-box; transform-origin: center;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  #pica-carry, #pica-feather, #pica-mark { opacity: 0; }
+
+  [data-state="nesting"] #pica-bird { transform: translateY(5px); }
+  [data-state="nesting"] #pica-tail { transform: rotate(-10deg); }
+  [data-state="holding-out"] #pica-head { transform: translate(3px, -5px); }
+  [data-state="trimming"] #pica-head { transform: rotate(42deg); }
+  [data-state="turned-away"] #pica-head { transform: scaleX(-1) translateX(4px); }
+  [data-state="glancing"] #pica-head { transform: rotate(14deg) translateY(1px); }
+  [data-state="carrying"] #pica-head { transform: rotate(20deg); }
+  [data-state="carrying"] #pica-carry { opacity: 1; }
+  [data-state="feather-dropped"] #pica-bird { transform: translateY(3px); }
+  [data-state="feather-dropped"] #pica-feather { opacity: 1; }
+  [data-state="wings-closed"] #pica-bird { transform: translateY(2px); }
+  [data-state="wings-closed"] #pica-wing { transform: scale(0.8) translate(2px, 1px); }
+  [data-state="wings-closed"] #pica-tail { transform: rotate(12deg); }
+  [data-state="agitated"] #pica-bird { transform: translateY(-2px); }
+  [data-state="agitated"] #pica-wing { transform: rotate(-28deg) translateY(-2px); }
+  [data-state="agitated"] #pica-mark { opacity: 1; }
+  [data-state="braced"] #pica-bird { transform: translateY(4px) scaleY(0.9); }
+  [data-state="braced"] #pica-wing { transform: rotate(18deg); }
+  [data-state="braced"] #pica-head { transform: translate(-2px, 2px); }
   main { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 22px; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   section > h2 {
@@ -96,6 +138,36 @@
 <header>
   <h1>Consent Passport for Creators</h1>
   <p>The creator's terms travel into the tools that read their work, and can be taken back.</p>
+
+  <!-- Pica. Reads the same receipt stream as everything below and holds no data of its
+       own. If it can show something the receipt log cannot, that is a bug. -->
+  <div class="pica" id="pica" data-state="nesting">
+    <svg viewBox="0 0 74 56" width="64" height="48" role="img" aria-label="Pica, the consent companion">
+      <circle id="pica-mark" cx="36" cy="30" r="26" fill="none" stroke="var(--warn)" stroke-width="2"
+              stroke-dasharray="5 4"></circle>
+      <g id="pica-bird">
+        <path id="pica-tail" d="M23 33 L2 50 L11 28 Z" fill="var(--ink)"></path>
+        <ellipse cx="34" cy="32" rx="16" ry="11" fill="var(--ink)"></ellipse>
+        <ellipse cx="38" cy="36" rx="9" ry="5" fill="var(--paper)"></ellipse>
+        <path d="M31 42 L30 50 M39 42 L40 50" stroke="var(--ink)" stroke-width="2"
+              stroke-linecap="round"></path>
+        <ellipse id="pica-wing" cx="32" cy="30" rx="11" ry="6.5" fill="var(--muted)"></ellipse>
+        <g id="pica-head">
+          <circle cx="49" cy="18" r="9" fill="var(--ink)"></circle>
+          <path d="M57 16 L70 20 L57 22 Z" fill="var(--muted)"></path>
+          <circle cx="52" cy="15" r="1.7" fill="var(--paper)"></circle>
+        </g>
+        <circle id="pica-carry" cx="70" cy="24" r="3.5" fill="none" stroke="var(--accent)"
+                stroke-width="2"></circle>
+      </g>
+      <path id="pica-feather" d="M12 44 L18 52 L10 52 Z" fill="var(--muted)"></path>
+    </svg>
+    <div role="status" aria-live="polite">
+      <p class="posture" id="pica-posture">Nesting, settled</p>
+      <p class="tells" id="pica-tells">Nobody holds access right now.</p>
+      <p class="stamp" id="pica-because"></p>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -475,6 +547,8 @@ function drawEscalation(escalation) {
 const RECEIPT_TONE = {
   read: 'yes', 'pass-granted': 'yes', 'write-approved': 'yes',
   'stale-check': 'warn', 'write-proposed': 'warn',
+  // A pass running out on its own terms is neither a success nor a refusal.
+  'pass-lapsed': '',
 };
 
 function drawReceipts(receipts) {
@@ -504,9 +578,36 @@ function drawApps(apps) {
   }));
 }
 
+/**
+ * The companion. The posture and the words are computed in `src/companion/state.ts`
+ * from the receipt log alone; this draws them and names the receipt underneath, so
+ * every state on screen can be traced to the row that caused it.
+ */
+function drawCompanion(companion) {
+  document.getElementById('pica').dataset.state = companion.state;
+  document.getElementById('pica-posture').textContent = companion.posture;
+  document.getElementById('pica-tells').textContent = companion.tells;
+  document.getElementById('pica-because').textContent = companion.because
+    ? `Because: ${companion.because.type}, ${time(companion.because.at)}`
+    : 'No event behind this. It is the absence of one.';
+}
+
 // One stream, one redraw. The server owns the state; this page never computes it.
-new EventSource('/events').onmessage = (event) => {
+const stream = new EventSource('/events');
+
+// The twelfth state, and the only one this page decides for itself: the receipt stream
+// is what the companion reads, and losing it is something only the reader can notice.
+// It goes translucent and says so rather than holding the last calm posture it saw
+// (architecture/companion.md, design law 2).
+stream.onerror = () => drawCompanion({
+  state: 'translucent',
+  posture: 'Translucent',
+  tells: 'We cannot see what is happening. This is not all clear.',
+});
+
+stream.onmessage = (event) => {
   const state = JSON.parse(event.data);
+  drawCompanion(state.companion);
   drawApps(state.apps);
   drawTerms(state.creator.profile);
   drawCard(state.cardLookup);

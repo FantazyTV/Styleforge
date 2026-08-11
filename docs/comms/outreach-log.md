@@ -44,11 +44,21 @@ after submitting is the worse outcome. (D-013)
 
 ---
 
-## Parallel, non-email
+## Open actions
 
+Neither of these is an email, which is why they had been sitting as loose bullets. Both are Track 0
+in `docs/plan/creative-extensions.md` and both come before any further code.
+
+- [ ] **Confirm we both appear on `/participants`.** The one item here that can make everything else
+      worthless. If we do, the drafted eligibility email stays unsent permanently (D-013). If we do
+      not and the form still works, it becomes a real judgement call, because a quiet
+      disqualification after submitting is the worse outcome.
 - [ ] **Request-access form on `passport.ego.ist`** - submit under our own names. Routes to a queue
       rather than to her inbox, so it costs her nothing and might come through on its own. If it
       does and ≥12h remain, trigger the Phase-0 pivot.
+- [ ] **Publish a public card at `ego.ist/i/<handle>`** under a neutral project handle (D-029). Not
+      outreach in the usual sense, but it is the third thing we do on their surface rather than in
+      our own repo, so it is tracked with the other two. Handle must match `^[a-z0-9_]{4,20}$`.
 
 ---
 
