@@ -11,8 +11,14 @@ The creator states their terms once.
 1. Creator signs in; we read their **real public card** via `egoist-cards` MCP
    (`read_public_profile`).
 2. They set terms - training, style transfer, likeness, voice, remix, quotation, attribution.
-3. We issue a **self-issued VC 2.0 credential**, signed, with an expiry and a status-list entry.
+3. The terms are held, ready to be issued as a **self-issued VC 2.0 credential** with an expiry and
+   a status-list entry.
 4. Receipt: `credential-issued`.
+
+**Implementation note.** The credential is minted at **approval time, once per pass** rather than
+once per creator, so that its `credentialStatus` points at that pass's own status-list index. That
+is what lets one app be revoked without revoking the others (D-018). Setup therefore stores terms
+and a key; it does not yet produce a credential.
 
 **Demo note:** keep this short on screen. It's setup, not the story.
 
