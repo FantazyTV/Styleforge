@@ -206,9 +206,30 @@ assert.equal(alreadyRefused.allowed, false);
 assert.equal(alreadyRefused.stale, false, 'a refusal is never flagged as a stale answer');
 
 session.act(agencyPass.id);
-const staleReceipt = session.snapshot().receipts[0];
+const staleSnapshot = session.snapshot();
+const staleReceipt = staleSnapshot.receipts[0];
 assert.equal(staleReceipt.type, 'stale-check');
 assert.equal(staleReceipt.fresh, false, 'the receipt records the check as not fresh');
+// The head digest is what makes that non-repudiable rather than asserted: the tool's own
+// receipt names an older published list than the one now current (extension 2.2).
+assert.ok(staleReceipt.statusHeadDigest, 'a stale check still names the list it did read');
+assert.notEqual(
+  staleReceipt.statusHeadDigest,
+  staleSnapshot.statusHead.digest,
+  'and that list is not the currently published one',
+);
+// A digest of the public list is not a field value, so it does not weaken the receipt log.
+assert.match(staleSnapshot.statusHead.digest, /^[A-Za-z0-9_-]{43}$/, 'sha256 in base64url');
+// The same tool's earlier allow read the list as it stood then, which is the row the
+// stale one is evidence against.
+const priorRead = staleSnapshot.receipts.find(
+  (receipt) => receipt.app === 'app:agency' && receipt.type === 'read' && receipt.statusHeadDigest,
+);
+assert.equal(
+  priorRead?.statusHeadDigest,
+  staleReceipt.statusHeadDigest,
+  'the stale act reused exactly the head its last real check read',
+);
 // The state the companion exists for. A stale check is abstract in a log and immediate
 // in a companion that visibly reacts to it (architecture/companion.md).
 const agitated = session.snapshot().companion;

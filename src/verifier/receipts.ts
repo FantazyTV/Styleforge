@@ -53,6 +53,12 @@ export interface Receipt {
   /** When the verifier last read the status list, so a stale check is visible later. */
   statusCheckedAt?: string;
   /**
+   * Which published status list that check read, by digest. Content-free: it is a hash
+   * of a public document, never of a field value, so T-6 holds. It is what turns "this
+   * tool acted on an old answer" from our assertion into the tool's own record.
+   */
+  statusHeadDigest?: string;
+  /**
    * False when the tool acted without re-reading the status list since it last
    * changed. We cannot prevent that; recording it is what makes it detectable.
    */

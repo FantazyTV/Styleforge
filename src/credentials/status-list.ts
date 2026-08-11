@@ -9,7 +9,7 @@
  * One index per pass, so revoking one app's access does not revoke another's.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { CompactSign, compactVerify, importJWK } from 'jose';
 import type { JWK } from 'jose';
 
@@ -73,6 +73,22 @@ export async function publishStatusList(list: StatusList, privateKey: JWK): Prom
   return new CompactSign(new TextEncoder().encode(JSON.stringify(credential)))
     .setProtectedHeader({ alg: 'ES256', typ: 'vc+jwt' })
     .sign(key);
+}
+
+/**
+ * Name the exact published list a verifier read.
+ *
+ * The digest is over the signed artifact as fetched, so two verifiers that read the same
+ * head produce the same string and a verifier that read an older one cannot claim
+ * otherwise. It is content-free: the artifact is public, and the bitstring it covers says
+ * which passes are revoked, never anything about a field value (threat-model T-6).
+ *
+ * This is the one-hash sliver of a transparency log. There is no tree, no inclusion proof
+ * and no auditor: it makes a stale read non-repudiable for a verifier that emits receipts,
+ * and does nothing at all about one that does not.
+ */
+export function headDigest(publishedJws: string): string {
+  return createHash('sha256').update(publishedJws).digest('base64url');
 }
 
 /**

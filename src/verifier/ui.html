@@ -242,11 +242,13 @@
     <h2>Receipts</h2>
     <div class="card" style="padding: 6px 4px;">
       <table>
-        <thead><tr><th>Time</th><th>Event</th><th>App</th><th>Fields touched</th><th>Detail</th></tr></thead>
+        <thead><tr><th>Time</th><th>Event</th><th>App</th><th>Fields touched</th><th>List version</th><th>Detail</th></tr></thead>
         <tbody id="receipts"></tbody>
       </table>
       <p class="sub" style="margin: 8px 12px 4px;">
         Field names only. A receipt records that <code>terms.training</code> was read, never that it said no.
+        The list version is the digest of the published revocation list the check read: amber means the
+        list has moved on since.
       </p>
     </div>
   </section>
@@ -295,6 +297,12 @@ const el = (tag, props = {}, children = []) => {
   return node;
 };
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString() : '');
+/**
+ * A status-list head, shortened for a screen. Truncation is safe here because the digest
+ * is displayed for comparison by eye and compared in full everywhere it matters: nothing
+ * in the system decides anything from these twelve characters.
+ */
+const shortDigest = (digest) => (digest ? digest.slice(0, 12) : 'not read');
 
 async function post(action, body = {}) {
   const response = await fetch(`/api/${action}`, {
@@ -443,7 +451,7 @@ function drawPasses(passes) {
  * lines are the point. An empty space says nothing; a field marked withheld makes the
  * data-minimisation argument visible (src/verifier/CLAUDE.md, rule 3).
  */
-function drawVerifier(views) {
+function drawVerifier(views, statusHead) {
   const box = document.getElementById('verifier');
   if (!views.length) {
     return box.replaceChildren(el('div', { className: 'card' },
@@ -489,11 +497,15 @@ function drawVerifier(views) {
       ]),
       ...body,
       el('p', { className: 'stamp', textContent: view.statusCheckedAt
-        ? `Revocation list last checked ${time(view.statusCheckedAt)}.`
+        ? `Revocation list last checked ${time(view.statusCheckedAt)}, version ${shortDigest(view.statusHeadDigest)}.`
         : 'Revocation list was not reachable on the last check.' }),
+      // The two versions side by side. The timestamp is our clock saying the answer is
+      // old; the pair of versions is the tool's own record of which list it read, which
+      // is the difference between asserting staleness and showing it (threat model U-1).
       view.stale ? el('p', { className: 'stamp', textContent:
-        'The list has changed since then. This tool is showing an answer it has not re-verified, '
-        + 'and nothing can force it to. Its next read is logged as a stale check.' }) : null,
+        `The list is now at version ${shortDigest(statusHead.digest)}. This tool is showing an `
+        + 'answer it read from an older one, nothing can force it to re-read, and its next '
+        + 'read is logged as a stale check against the version above.' }) : null,
       el('div', { className: 'row end' }, [act, recheck]),
     ]);
   }));
@@ -574,7 +586,13 @@ const RECEIPT_TONE = {
   'pass-lapsed': '',
 };
 
-function drawReceipts(receipts) {
+/**
+ * The log. The list-version column is blank on events that read no status list at all
+ * (a grant, an inbox proposal), and carries the head the check actually read on the ones
+ * that did. A row whose version is behind the current head is a read that happened
+ * against an older list, in the tool's own record.
+ */
+function drawReceipts(receipts, statusHead) {
   document.getElementById('receipts').replaceChildren(...receipts.map((receipt) =>
     el('tr', {}, [
       el('td', { textContent: time(receipt.at) }),
@@ -584,6 +602,12 @@ function drawReceipts(receipts) {
       })),
       el('td', { textContent: receipt.app }),
       el('td', { textContent: receipt.fieldsAccessed.join(', ') }),
+      el('td', {}, receipt.statusHeadDigest
+        ? el('span', {
+            className: receipt.statusHeadDigest === statusHead.digest ? 'tag' : 'tag warn',
+            textContent: shortDigest(receipt.statusHeadDigest),
+          })
+        : null),
       el('td', { textContent: receipt.reason ?? '' }),
     ])));
 }
@@ -639,8 +663,8 @@ stream.onmessage = (event) => {
   drawInbox(state.inbox, state.apps);
   drawMemories(state.memories, state.apps);
   drawEscalation(state.escalation);
-  drawVerifier(state.verifier);
-  drawReceipts(state.receipts);
+  drawVerifier(state.verifier, state.statusHead);
+  drawReceipts(state.receipts, state.statusHead);
 };
 </script>
 </body>
