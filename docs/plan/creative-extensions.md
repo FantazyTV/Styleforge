@@ -1,5 +1,8 @@
 # Creative extensions - what to build next, and what not to
 
+**Working from this?** Use `creative-extensions-checklist.md`. It is the same plan as tick boxes,
+with no reasoning repeated, so the why lives here and only here.
+
 **Planned, not built.** Nothing in this file ships until it is in `src/` and green under
 `npm test`. It is a plan, not a description of the system. The deck and the README describe only
 what runs (`docs/CLAUDE.md` rule 5 applies to `ideas/` and `engineering/`; the same honesty applies

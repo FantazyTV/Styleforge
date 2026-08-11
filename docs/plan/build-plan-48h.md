@@ -145,7 +145,8 @@ including the part where receipts detect a negligent verifier and not a dishones
 
 ## Phase 3.5 - Creative extensions (variable) [gated]
 
-Detail in `creative-extensions.md`. Read it there; this block only says when the phase may run.
+Detail in `creative-extensions.md`, tick boxes in `creative-extensions-checklist.md`. Read it
+there; this block only says when the phase may run.
 
 **Precondition:** Phase 4 still starts no later than 8 hours before the deadline, whatever state
 this phase is in. That is not negotiable and this phase does not borrow against it. Every item in

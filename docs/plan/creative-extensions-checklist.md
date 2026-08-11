@@ -1,0 +1,138 @@
+# Creative extensions - working checklist
+
+Tick as you go. **The reasoning is not repeated here.** Every item points at its section in
+`creative-extensions.md`; if an item looks arbitrary, the why is there, not missing.
+
+Owners follow the build plan split: **A = integration/backend**, **B = credentials/frontend**.
+
+**Two standing rules, both hard:**
+
+- Phase 4 packaging starts no later than **8 hours before the deadline**, whatever state this list
+  is in. Stop mid-item if you have to.
+- Run `npm test` after every item. Anything red for more than **30 minutes is reverted, not
+  debugged**.
+
+---
+
+## Track 0 - not code, do first
+
+- [ ] **Both:** confirm both team members appear on the event `/participants` list
+  - [ ] if not on it, re-read D-013 before doing anything else
+- [ ] **Both:** publish a public card at `ego.ist/i/<handle>`
+  - [ ] handle is a **neutral project handle**, not a person's (root CLAUDE.md rule 5)
+  - [ ] handle matches `^[a-z0-9_]{4,20}$`
+  - [ ] point the demo's default handle at it (constant only, no new field names in `src/`)
+  - [ ] `npm run demo` shows a real profile, not the vendor's "no public profile" error
+- [ ] **Both:** submit the `passport.ego.ist` request-access form
+- [ ] tick the matching boxes in `docs/comms/outreach-log.md`
+
+---
+
+## 1.1 First-time-purpose signal - A
+
+Section 1.1. Makes U-6 something the creator can see.
+
+- [ ] `src/verifier/purpose-history.ts`: `purposeHistory(log, app, purpose)`, pure, no I/O
+- [ ] `src/verifier/session.ts`: attach it to the pending request in `snapshot()`
+- [ ] `src/verifier/ui.html`: one plain-language sentence above the field checkboxes
+- [ ] `src/companion/state.ts`: state for a first-time purpose that would unlock `contact`
+  - [ ] the module's only import is still the receipt type
+- [ ] `src/verifier/session-check.ts`: assert the count rises and the flag flips on the second ask
+- [ ] `architecture/threat-model.md` U-6: change "planned" to what actually shipped
+- [ ] `npm test`
+
+---
+
+## 2.1 ConsentDojo-lite - A
+
+Section 2.1. The only extension that produces a number about the others.
+
+- [ ] `src/dojo/cases.ts`, `src/dojo/run.ts`, `npm run dojo`
+- [ ] reuse `injectWiderScope`, `verifyReadRequest`, `checkAccess`, `Session` - no new attack code
+- [ ] ~20 cases across six families: widening, purpose switching, revoked replay, expired,
+      unreachable list, purpose laundering
+- [ ] deterministic scoring only, no LLM anywhere in the loop (code rule 4)
+- [ ] a crash counts as a failure, not as an error to retry
+- [ ] output prints `[NOT MITIGATED] U-6` beside the passes
+- [ ] `npm test`
+
+---
+
+## 2.2 Status-list head digest - B
+
+Section 2.2. The one-hash sliver of the transparency log.
+
+- [ ] `src/credentials/status-list.ts`: export `headDigest(publishedJws)`, sha256 base64url
+- [ ] `src/verifier/check-access.ts`: `statusHeadDigest?` on `AccessDecision`, set after the fetch
+- [ ] `src/verifier/receipts.ts`: same optional field (content-free: digest of a public document)
+- [ ] `src/verifier/session.ts`: carry it on `read` and `stale-check`; expose current head in
+      `snapshot()`
+- [ ] `src/verifier/ui.html`: one line on the verifier card, one column in the receipts table
+- [ ] `architecture/threat-model.md` U-1: change "planned" to what shipped, limits unchanged
+- [ ] `npm test`
+
+---
+
+## Track 3 - gates - B
+
+Section Track 3.
+
+- [ ] `src/bench.ts` + `npm run bench`, reproducing the figures in
+      `docs/engineering/latency-and-optimisation.md` on a stated machine
+  - [ ] **not** wired into `npm test` (timing in CI is noise)
+- [ ] `src/verifier/fuzz-check.ts`: seeded RNG, mutate presentation bytes, assert every mutation
+      returns `allowed: false`, never throws, never hangs
+- [ ] `scripts/boundaries.mjs`: assert `src/companion/` imports only the receipt type
+- [ ] wire the fuzz check and the boundary check into `npm test`
+- [ ] `npm test`
+
+---
+
+## 2.3 SD-JWT key binding - B [gated, drop at 30 min]
+
+Section 2.3. Start the clock before writing anything.
+
+- [ ] check the key-binding surface against the **installed** `@sd-jwt/core` signature (code rule 9)
+  - [ ] if it does not line up in 30 minutes: **stop**, revert, log it as v2, move on
+- [ ] `src/credentials/passport.ts`: KB-JWT bound to the app's public key plus a nonce
+- [ ] `src/verifier/check-access.ts`: require and verify it; failure is a denial with a reason
+- [ ] `src/verifier/spine.ts`: presentation issued for app A, replayed by app B, is refused
+- [ ] `architecture/threat-model.md`: move the presentation-replay row out of "known gap"
+- [ ] `npm test`
+
+---
+
+## 1.2 Predicate-shaped leaves - B [last, moves the data model]
+
+Section 1.2. Do this last. It widens `ALL_FIELDS`.
+
+- [ ] `src/credentials/terms.ts`: derived boolean leaves (`permits.training` and siblings)
+- [ ] add them to `ALL_FIELDS` and `DISCLOSURE_FRAME`
+- [ ] rewrite `DISCLOSABLE_BY_PURPOSE` so answer-only purposes get the boolean, never the object
+- [ ] fix the fallout: `emitReceipt`'s field check, `withheldFields`, and the hard-coded
+      `hiddenDigests === 7` in `src/verifier/session-check.ts`
+- [ ] `npm test` immediately - revert if red for 30 minutes
+- [ ] nothing anywhere calls this "predicate disclosure" or "zero-knowledge"
+
+---
+
+## Final pass before Phase 4
+
+- [ ] `npm test` green
+- [ ] `npm run dojo` prints the scoreboard including the `[NOT MITIGATED] U-6` row
+- [ ] `npm run bench` reproduces figures in the right order of magnitude
+- [ ] `npm run demo` by hand:
+  - [ ] the new handle returns a real profile
+  - [ ] the first-time-purpose sentence appears, and the count rises on the second ask
+  - [ ] approve, check, revoke, check again: the flip lands in one frame, under ten seconds,
+        with no narration
+  - [ ] Talent Agency shows an old head digest beside the current one
+  - [ ] the injected instruction is still `[REFUSED]`
+  - [ ] the receipts table still shows field names and never a value
+- [ ] clean clone, `npm install`, `npm run demo` works
+- [ ] every shipped item's "planned" wording removed from `architecture/threat-model.md` and the
+      matching `docs/ideas/` Status line updated
+- [ ] a row in `docs/decision-log.md` for anything that was dropped, and why
+
+**The acceptance test for this whole list is the revocation moment.** If any extension made it
+harder to read, that extension comes out.
