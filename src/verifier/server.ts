@@ -29,6 +29,10 @@ const ACTIONS: Record<string, (body: Record<string, unknown>) => Promise<void> |
   deny: (body) => session.deny(String(body.requestId)),
   check: (body) => session.check(String(body.passId)),
   revoke: (body) => session.revoke(String(body.passId)),
+  act: (body) => session.act(String(body.passId)),
+  suggest: (body) => session.suggest(String(body.appId)),
+  resolve: (body) => session.resolve(String(body.proposalId), body.accept === true),
+  escalate: (body) => session.escalate(String(body.appId)),
 };
 
 const server = createServer(async (request, response) => {
