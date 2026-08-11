@@ -3,6 +3,10 @@
 **AI Passport Ideathon - Egoist Machines**
 Team: Altruistic Humans · Track: Creative · Lane: Build
 
+**Live:** [passport.ahmedxsaad.me](https://passport.ahmedxsaad.me) - the pitch, and a
+[working demo](https://passport.ahmedxsaad.me/demo) of the loop below, deployed to Cloudflare
+Workers (one Durable Object per visitor, so two people trying it at once do not share a session).
+
 ---
 
 A creator's consent should travel with their work.
