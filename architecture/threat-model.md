@@ -117,14 +117,21 @@ not the *dishonest* one. Shortening credential lifetimes narrows the window; it 
 and the endpoint of that argument is a credential so short-lived it is an online check with extra
 steps.
 
-**Planned, not built: the head digest.** `docs/plan/creative-extensions.md` 2.2 carries the sha256
-of the published status list on every `read` and `stale-check` receipt. Today staleness is a
-comparison *we* perform and report; with the digest, the verifier's own receipt names the head it
-read, and an old digest sitting beside the current one is evidence rather than our word. That is a
-change in kind, from deniable to non-repudiable, and it is the cheap sliver of
-`docs/ideas/consent-transparency-log.md`. It is not a Merkle tree, there are no inclusion proofs,
-and there is no auditor. **The limit above is unchanged by it**: a verifier that emits no receipts
-still emits no receipts, and the digest is worth exactly as much as the log it appears in.
+**Built: the head digest.** Every check that reaches the status list hashes the published artifact
+as fetched (sha256, base64url, `headDigest` in `src/credentials/status-list.ts`) and carries that
+digest onto the decision and into the `read`, `denied` and `stale-check` receipts. The verifier card
+names the version it read, the receipts table shows it per row in amber once the list has moved on,
+and `snapshot()` publishes the current head beside them. Staleness was a comparison *we* performed
+and reported; the tool's own receipt now names the head it read, so an old digest sitting beside the
+current one is evidence rather than our word. That is a change in kind, from deniable to
+non-repudiable, and it is the cheap sliver of `docs/ideas/consent-transparency-log.md`.
+
+**What the digest is not.** Not a Merkle tree, no inclusion proofs, no auditor, and no log any third
+party can read: the current head is served by the same party that serves the list, so nobody outside
+the demo can check that a given digest was ever published. **The limit above is unchanged by it**: a
+verifier that emits no receipts still emits no receipts, and the digest is worth exactly as much as
+the log it appears in. It is also content-free by construction (T-6 holds): it hashes a public
+document naming which passes are revoked, never a field value.
 
 This is the honest ceiling of the whole design. It is also the right place to note that
 **revocation infrastructure fails in practice**: the Nikon Z6 III C2PA support suspension after a

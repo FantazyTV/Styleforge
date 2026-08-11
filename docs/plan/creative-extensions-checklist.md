@@ -74,14 +74,20 @@ than asserted.
 
 Section 2.2. The one-hash sliver of the transparency log.
 
-- [ ] `src/credentials/status-list.ts`: export `headDigest(publishedJws)`, sha256 base64url
-- [ ] `src/verifier/check-access.ts`: `statusHeadDigest?` on `AccessDecision`, set after the fetch
-- [ ] `src/verifier/receipts.ts`: same optional field (content-free: digest of a public document)
-- [ ] `src/verifier/session.ts`: carry it on `read` and `stale-check`; expose current head in
+- [x] `src/credentials/status-list.ts`: export `headDigest(publishedJws)`, sha256 base64url
+- [x] `src/verifier/check-access.ts`: `statusHeadDigest?` on `AccessDecision`, set after the fetch
+  - [x] over the bytes as fetched, before parsing, so it names what was read (D-031)
+- [x] `src/verifier/receipts.ts`: same optional field (content-free: digest of a public document)
+- [x] `src/verifier/session.ts`: carry it on `read` and `stale-check`; expose current head in
       `snapshot()`
-- [ ] `src/verifier/ui.html`: one line on the verifier card, one column in the receipts table
-- [ ] `architecture/threat-model.md` U-1: change "planned" to what shipped, limits unchanged
-- [ ] `npm test`
+  - [x] and on the revocation denial, which reads the list like any other check
+- [x] `src/verifier/ui.html`: one line on the verifier card, one column in the receipts table
+- [x] `src/verifier/session-check.ts`: assert a stale act names an older head than the current one
+- [x] `architecture/threat-model.md` U-1: change "planned" to what shipped, limits unchanged
+- [x] `npm test`
+
+Shipped as D-031. The stale card now shows the version it read beside the version the list is at,
+and `docs/ideas/consent-transparency-log.md` records the sliver as built and the tree as still not.
 
 ---
 
