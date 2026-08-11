@@ -1,9 +1,10 @@
 /**
- * Phase 2 exit condition, without a browser.
+ * Phase 2 and Phase 3 exit conditions, without a browser.
  *
  * The screens are a view over `Session`, so this drives the session the way the buttons
  * do and asserts what the screens would show. If the revocation flip stops flipping, or
- * a struck field starts arriving anyway, this fails rather than the demo failing live.
+ * a struck field starts arriving anyway, or a widened request starts verifying, this
+ * fails rather than the demo failing live.
  *
  * Run with `npm run demo:check`.
  */
@@ -99,7 +100,77 @@ for (const value of ['licensing@example.invalid', 'maxProportion', 'shareAlike',
 }
 assert.ok(final.receipts.length >= 8, 'every grant, read, refusal and revocation left a receipt');
 
+// 9. The adversarial case. A poisoned document widens a request the agent already
+// signed. The refusal is structural: nothing inspected the injected fields, the bytes
+// simply stopped matching the signature over them.
+await session.escalate('app:style-forge');
+const attacked = session.snapshot();
+assert.ok(attacked.escalation, 'the refused escalation must be on screen, not merely logged');
+assert.deepEqual(attacked.escalation.attempted, ['terms.likeness', 'contact']);
+assert.equal(
+  attacked.pending.length,
+  0,
+  'a widened request must never reach the creator as a consent prompt',
+);
+assert.ok(
+  attacked.receipts.some((receipt) => receipt.type === 'escalation-refused'),
+  'the refusal is only detectable later if it left a receipt',
+);
+
+// 10. The inbox. A proposal is inert: rejecting writes nothing, and only the creator's
+// approval turns a tool's inference into memory.
+session.suggest('app:modelworks');
+const proposed = session.snapshot();
+assert.equal(proposed.inbox.length, 1, 'a suggestion must land in the inbox');
+assert.equal(proposed.memories.length, 0, 'suggesting must write nothing');
+assert.ok(proposed.receipts.some((receipt) => receipt.type === 'write-proposed'));
+session.resolve(proposed.inbox[0].id, false);
+assert.equal(session.snapshot().memories.length, 0, 'a rejected proposal leaves no memory');
+
+session.suggest('app:agency');
+const second = session.snapshot();
+session.resolve(second.inbox[0].id, true);
+const remembered = session.snapshot();
+assert.equal(remembered.inbox.length, 0);
+assert.deepEqual(
+  remembered.memories.map((memory) => memory.app),
+  ['app:agency'],
+  'only the approved proposal becomes memory, and it carries who proposed it',
+);
+assert.ok(remembered.receipts.some((receipt) => receipt.type === 'write-approved'));
+assert.ok(remembered.receipts.some((receipt) => receipt.type === 'write-rejected'));
+
+// 11. The honest limit, made visible. Talent Agency does not re-read the status list,
+// so revoking its pass leaves it holding an answer that is now wrong. We cannot stop
+// it acting on that answer; we can record that it did (threat-model U-1).
+const agencyPass = remembered.passes.find((pass) => pass.app === 'app:agency')!;
+await session.revoke(agencyPass.id);
+const cached = session.snapshot();
+const cachedView = cached.verifier.find((view) => view.app === 'app:agency')!;
+assert.equal(cached.passes.find((pass) => pass.id === agencyPass.id)!.status, 'revoked');
+assert.ok(cachedView.allowed, 'a verifier that does not re-check keeps its stale allow');
+assert.ok(cachedView.stale, 'and the screen must mark that answer as un-rechecked');
+
+session.act(agencyPass.id);
+const staleReceipt = session.snapshot().receipts[0];
+assert.equal(staleReceipt.type, 'stale-check');
+assert.equal(staleReceipt.fresh, false, 'the receipt records the check as not fresh');
+
+// The same tool, once it does re-check, gets the same answer as everyone else.
+await session.check(agencyPass.id);
+const rechecked = session.snapshot().verifier.find((view) => view.app === 'app:agency')!;
+assert.equal(rechecked.allowed, false, 'the cached allow survives only until the next check');
+assert.equal(rechecked.stale, false);
+
+// 12. Receipts stay content-free through all of it, proposals included: the inbox holds
+// the statement, the log holds only that a write was proposed.
+const wholeLog = JSON.stringify(session.snapshot().receipts);
+for (const value of ['licenses commercially', 'price were right', 'licensing@example.invalid']) {
+  assert.ok(!wholeLog.includes(value), `receipts must not carry proposed content (${value})`);
+}
+
 console.log(
-  `[verified] ${DEMO_APPS.length} apps wired, ` +
-    `${final.passes.length} passes, ${final.receipts.length} receipts, revocation flip holds`,
+  `[verified] ${DEMO_APPS.length} apps wired, ${final.passes.length} passes, ` +
+    `${session.snapshot().receipts.length} receipts, revocation flip holds, ` +
+    'escalation refused, nothing written without approval',
 );
