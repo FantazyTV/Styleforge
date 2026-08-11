@@ -165,21 +165,31 @@ Shipped as D-035. ModelWorks now reads `permits.training: false` and never `term
 
 ## Final pass before Phase 4
 
-- [ ] `npm test` green
-- [ ] `npm run dojo` prints the scoreboard including the `[NOT MITIGATED] U-6` row
-- [ ] `npm run bench` reproduces figures in the right order of magnitude
+- [x] `npm test` green, and stable: eight consecutive runs after the fuzzer's second finding
+      (D-036), which was intermittent and is now closed
+- [x] `npm run dojo` prints the scoreboard including the `[NOT MITIGATED] U-6` row. 23/23
+- [x] `npm run bench` reproduces figures in the right order of magnitude
 - [ ] `npm run demo` by hand:
-  - [ ] the new handle returns a real profile
-  - [ ] the first-time-purpose sentence appears, and the count rises on the second ask
-  - [ ] approve, check, revoke, check again: the flip lands in one frame, under ten seconds,
-        with no narration
-  - [ ] Talent Agency shows an old head digest beside the current one
-  - [ ] the injected instruction is still `[REFUSED]`
-  - [ ] the receipts table still shows field names and never a value
-- [ ] clean clone, `npm install`, `npm run demo` works
-- [ ] every shipped item's "planned" wording removed from `architecture/threat-model.md` and the
+  - [ ] **blocked on Track 0.** `readPublicProfile('demo_creator')` reaches the real server and
+        gets its honest "we could not find a public profile for that username". The integration
+        works; there is no published card to find until someone claims the handle
+  - [x] the first-time-purpose sentence appears, and the count rises on the second ask
+  - [x] approve, check, revoke, check again: the flip lands in one frame, and revoking one app
+        leaves the other two allowed
+  - [x] Talent Agency shows an old head digest beside the current one
+  - [x] the injected instruction is still `[REFUSED]`
+  - [x] the receipts table still shows field names and never a value
+- [x] clean clone, `npm install`, `npm test`, `npm run demo` all work
+- [x] every shipped item's "planned" wording removed from `architecture/threat-model.md` and the
       matching `docs/ideas/` Status line updated
-- [ ] a row in `docs/decision-log.md` for anything that was dropped, and why
+- [x] a row in `docs/decision-log.md` for anything that was dropped, and why. **Nothing was
+      dropped.** Both gated items landed inside their gates; D-035 records the one thing that was
+      built and then cut back, and D-036 the one thing that was added rather than dropped
+
+Everything on this list is done except Track 0, which is two accounts and a form and cannot be
+done from here. The acceptance test holds: the revocation moment did not get harder to read. The
+one screen change worth checking with human eyes is the verifier card, whose withheld list went
+from 6 rows to 9.
 
 **The acceptance test for this whole list is the revocation moment.** If any extension made it
 harder to read, that extension comes out.

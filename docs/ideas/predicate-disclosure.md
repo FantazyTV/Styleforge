@@ -1,6 +1,7 @@
 # Idea 4: predicate disclosure, or answering without telling
 
-**Proposed. Not built.** The natural next step after ADR-002, and the one with the clearest
+**The cryptographic version is proposed and not built. A non-cryptographic approximation of it
+ships (D-035); see Status.** The natural next step after ADR-002, and the one with the clearest
 before-and-after on screen.
 
 **Status:** a non-cryptographic approximation is now **built** (D-035). `permits.training`,

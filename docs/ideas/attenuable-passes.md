@@ -1,7 +1,7 @@
 # Idea 2: attenuable passes, so consent survives delegation
 
-**Proposed. Not built.** Closes a gap the threat model does not currently contain, which is the main
-argument for writing it down.
+**Proposed. Not built. Its one prerequisite, key binding, now is (D-034).** Closes a gap the threat
+model does not currently contain, which is the main argument for writing it down.
 
 **Status:** the prerequisite is now built. SD-JWT key binding shipped as D-034
 (`src/credentials/key-binding.ts`), closing the presentation-replay gap this document surfaced in
