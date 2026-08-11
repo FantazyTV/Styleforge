@@ -60,22 +60,94 @@ taste, receipts.
 claude mcp add --transport http egoist-cards https://ego.ist/api/cards/mcp
 ```
 
-Six tools:
+Introspected live on 2026-08-11 by JSON-RPC over streamable HTTP (`initialize` then `tools/list`).
+Server identifies as `egoist-cards` v1.0.0, protocol `2025-06-18`, capabilities `{tools}`. It is
+**stateless**: it returns no `mcp-session-id`, so `tools/call` works without holding a session.
 
-| Tool | Purpose |
+**[warning] Correction to an earlier assumption.** This server is **not** a passport data API. It is
+the **waitlist card design tool**: an editor backend for the visual AI Passport card, described in
+its own guide as `"product": "AI Passport waitlist card"`. Five of its six tools do graphic design.
+Only one reads a profile.
+
+#### Anonymous - callable with no credentials [VERIFIED]
+
+| Tool | Input schema | Returns |
+|---|---|---|
+| `read_public_profile` | `{username: string}` **required**, pattern `^[a-z0-9_]{4,20}$` | `{ok, ...}` JSON in a text content block; see three-tier model below |
+| `get_design_guide` | `{}` (no parameters) | The full v2 card design schema, ~11KB |
+| `search_shapes` | `{query: string}` **required**; `source?: "gi"\|"lu"\|"geo"`; `limit?: int 1-50` | `{ok: true, shapes: [{id, name, tags}]}` |
+
+#### Credentialed - 401 without an editor token [VERIFIED]
+
+All three need `email` plus `designToken`, obtained from *"the editor's copy-prompt flow"*, i.e. a
+human joins the waitlist and copies a token out of the browser editor. There is no programmatic way
+to mint one.
+
+| Tool | Input schema |
 |---|---|
-| `read_public_profile` | Read a creator's public passport/card |
-| `search_shapes` | Search design shapes |
-| `get_design_guide` | Retrieve design guidance |
-| `get_card_design` | Fetch a card's design |
-| `save_card_design` | Persist a card design |
-| `render_card_preview` | Render a preview |
+| `get_card_design` | `{email?, designToken?}` (nothing required, but returns 401 without both) |
+| `save_card_design` | `{design}` **required**; `email?`, `designToken?` |
+| `render_card_preview` | `{email?, designToken?, side?: "front"\|"back"\|"both", design?}` - renders to PNG |
 
-**[warning] [UNVERIFIED] The parameter schemas for these six tools could not be extracted** - the endpoint
-blocks automated fetching. **Introspect them with a live MCP client as the first build task**, then
-update this file. Do not write code against guessed signatures.
+Observed 401 body: `{"ok": false, "status": 401, "error": "provide the email and designToken from
+the editor's copy-prompt flow."}`
 
-No permission is required to use a public endpoint. This is our real integration.
+#### Card design model, in brief [VERIFIED, from `get_design_guide`]
+
+Version 2. Canvas 1000x1585 vertical (or 1585x1000 horizontal), origin top-left. A card has a
+`base` (`black`/`white`), a `name`, a `front` (1-20 elements, exactly one `name` element required)
+and a `back` (0-20 elements plus a mandatory `qr`). Element kinds: `name`, `text`, `shape`, `draw`.
+Fixed 12-token palette (ink, paper, gold, coral, blue, purple, green, silver, red, cream, teal,
+rose). Saves are **content-screened server-side**, text and rendered images both.
+
+**[INFERRED] What this means for us.** The only live read we can perform is `read_public_profile`,
+against a username that must already have a published public profile. The design half is real and
+callable but gated behind a human waitlist token, and it decorates a card rather than exposing
+passport data. Our creator card should be driven by `read_public_profile`; the design tools are at
+most a nice-to-have for rendering a demo card, and only if someone on the team holds a token.
+
+#### `read_public_profile` response model - three tiers
+
+Probed live 2026-08-11. Two tiers verified, the third constrained by them.
+
+**Tier 1 - malformed handle [VERIFIED].** A username failing the regex (`"ab"`) never reaches
+profile logic. The MCP layer rejects it:
+
+```jsonc
+// content is flagged isError: true
+"MCP error -32602: Input validation error: ... [
+  { "origin": "string", "code": "invalid_format", "format": "regex",
+    "pattern": "/^[a-z0-9_]{4,20}$/i", "path": ["username"], "message": "Invalid input" } ]"
+```
+
+This is a Zod issue array surfaced as a JSON-RPC `-32602`. It is a transport-level error, not a
+profile result.
+
+**Tier 2 - valid handle, no published profile [VERIFIED].** A well-formed username with no live
+profile (`junokade`, `erinmeryl`: both are homepage mockups, both 404 on the web and return this)
+is a **successful tool call** whose payload reports failure:
+
+```jsonc
+// no isError flag; this JSON is the content text
+{ "ok": false, "error": "we could not find a public profile for that username." }
+```
+
+**Tier 3 - success [INFERRED].** Not yet observed: it needs one real published handle, which we do
+not hold. But the shape is constrained, not guessed. `ok` is a discriminator and its `false` branch
+is verified, so success is `{ "ok": true, <profile fields> }` in the same content-text envelope.
+What stays genuinely unknown is only the **profile field names** - the product is "a better
+Linktree, share your interests and links", so roughly `{ handle, displayName?, bio?, links[],
+interests[] }`, but those keys are not committed to code from a marketing line.
+
+**Design consequence.** The client does not need the field names. Split the response:
+
+- **Envelope [VERIFIED]:** parse the content-text JSON, branch on `ok`. `ok: false` fails closed
+  with their error string; `isError` surfaces as a validation error.
+- **Payload [INFERRED]:** pass the parsed object through untouched. The creator view renders
+  whatever keys are present rather than hardcoding a schema.
+
+So no guessed field name enters `src/`. When a real handle is published, its profile renders as-is
+and the only change is promoting Tier 3 to `[VERIFIED]` with one assertion.
 
 ### [no] NOT AVAILABLE - stub to spec, and say so
 

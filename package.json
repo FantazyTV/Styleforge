@@ -1,0 +1,29 @@
+{
+  "name": "consent-passport",
+  "version": "1.0.0",
+  "description": "**AI Passport Ideathon - Egoist Machines** Team: Altruistic Humans · Track: Creative · Lane: Build",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node src/credentials/stack-check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghassenov/ai-passport-hackathon.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ghassenov/ai-passport-hackathon/issues"
+  },
+  "homepage": "https://github.com/ghassenov/ai-passport-hackathon#readme",
+  "dependencies": {
+    "@sd-jwt/core": "^0.19.0",
+    "@sd-jwt/crypto-nodejs": "^0.19.0",
+    "jose": "^6.2.8"
+  }
+}
