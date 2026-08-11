@@ -34,6 +34,8 @@ calm.
 - `architecture/overview.md` - how the pieces fit
 - `architecture/companion.md` - the companion, its design law, and its thirteen states
 - `architecture/threat-model.md` - how it fails, and what we did about it
+- `src/dojo/` - the adversarial benchmark, `npm run dojo`: 23 attacks in six families, five of
+  which succeed, all five in the one family we cannot close
 
 ## Status
 
