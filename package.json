@@ -7,8 +7,10 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "npm run typecheck && node src/credentials/stack-check.mjs && node src/verifier/spine.ts",
+    "test": "npm run typecheck && node src/credentials/stack-check.mjs && node src/verifier/spine.ts && node src/verifier/session-check.ts",
     "spine": "node src/verifier/spine.ts",
+    "demo": "node src/verifier/server.ts",
+    "demo:check": "node src/verifier/session-check.ts",
     "typecheck": "tsc --noEmit"
   },
   "repository": {
