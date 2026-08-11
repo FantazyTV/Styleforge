@@ -18,11 +18,10 @@ Owners follow the build plan split: **A = integration/backend**, **B = credentia
 
 - [ ] **Both:** confirm both team members appear on the event `/participants` list
   - [ ] if not on it, re-read D-013 before doing anything else
-- [ ] **Both:** publish a public card at `ego.ist/i/<handle>`
-  - [ ] handle is a **neutral project handle**, not a person's (root CLAUDE.md rule 5)
-  - [ ] handle matches `^[a-z0-9_]{4,20}$`
-  - [ ] point the demo's default handle at it (constant only, no new field names in `src/`)
-  - [ ] `npm run demo` shows a real profile, not the vendor's "no public profile" error
+- [x] **Both:** publish a public card at `ego.ist/i/<handle>` - **attempted and dropped,
+      2026-08-11**. The editor is unusably broken (pre-GA product). Contingency in
+      `creative-extensions.md` fires: keep the honest failure path already in the demo, do not
+      chase it further. See `docs/comms/outreach-log.md`.
 - [ ] **Both:** submit the `passport.ego.ist` request-access form
 - [ ] tick the matching boxes in `docs/comms/outreach-log.md`
 

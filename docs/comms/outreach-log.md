@@ -56,9 +56,11 @@ in `docs/plan/creative-extensions.md` and both come before any further code.
 - [ ] **Request-access form on `passport.ego.ist`** - submit under our own names. Routes to a queue
       rather than to her inbox, so it costs her nothing and might come through on its own. If it
       does and ≥12h remain, trigger the Phase-0 pivot.
-- [ ] **Publish a public card at `ego.ist/i/<handle>`** under a neutral project handle (D-029). Not
-      outreach in the usual sense, but it is the third thing we do on their surface rather than in
-      our own repo, so it is tracked with the other two. Handle must match `^[a-z0-9_]{4,20}$`.
+- [x] **Publish a public card at `ego.ist/i/<handle>`** under a neutral project handle (D-029).
+      **Attempted, 2026-08-11, and dropped**: the editor is unusably broken (the product is pre-GA
+      and the team said as much themselves). This is the contingency `creative-extensions.md`
+      already named for this exact case - keep the honest failure path the demo already shows.
+      Not chasing it further; it is not worth the time against the deadline.
 
 ---
 
