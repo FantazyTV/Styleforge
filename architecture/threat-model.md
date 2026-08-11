@@ -102,6 +102,25 @@ someone reaches for the session to make Pica smarter, the suite says no first.
 mitigation is that the companion moves only on real events, so movement stays rare enough to mean
 something. Design law in `companion.md`.
 
+### T-9 - Presentation replay by another app
+*A presentation is a bearer token: whoever holds the bytes can present them.*
+**Mitigation:** the credential names the requesting app's public key in `cnf`, and a verifier
+refuses any presentation that does not carry a key-binding JWT signed by that key, addressed to
+that verifier, answering the challenge that verifier just issued. Copied bytes are no longer a
+credential: presenting them requires a private key the copier does not have.
+**Built:** `src/credentials/key-binding.ts` mints the proof, `checkAccess` demands it, and both
+failures have their own plain-language refusals (D-034). `spine.ts` runs the two ways to try it:
+one app binds another app's presentation with its own key, and one app replays another's proof
+verbatim. Both are refused, and the second is refused before a signature is checked, because the
+proof names the verifier it answers.
+**Residual, and it is the interesting half.** This binds the presentation to an app's *key*, not
+to an app's *behaviour*. A compromised app still holds its key and still presents validly; key
+binding moves the attack from "copy the bytes" to "compromise the process", which is a real
+improvement and not a solution. The nonce is issued per check by the verifier being presented to,
+so a verifier that reuses one gets no freshness, and nothing here can make it. And the binding is
+only as good as the key the creator was shown at request time: we verify the read request against
+a key we already hold, which pushes the question back to key distribution (U-5).
+
 ---
 
 ## Unsolved - say these out loud
@@ -214,21 +233,6 @@ reported a clean sweep would be evidence that the attack set is too weak.
 
 ---
 
-## Known gap - presentation replay
-
-*A presentation is a bearer token: whoever holds the bytes can present them.*
-
-Our disclosures carry no key binding, so a presentation intercepted or copied from app A can be
-replayed by app B for as long as the credential is valid and unrevoked. This is narrower than it
-sounds - the pass, the status list and `validUntil` all still apply, so a replay cannot outlive a
-revocation by any longer than an honest read can - but the presentation itself authenticates
-nothing about who is presenting it.
-
-**Known fix, not implemented.** SD-JWT key binding is supported by the stack and unused.
-`docs/plan/creative-extensions.md` 2.3 plans it, gated on checking the installed API first. It is
-also the honest prerequisite for `docs/ideas/attenuable-passes.md`, whose macaroon construction is
-otherwise a bearer credential layered on a bearer credential.
-
 ---
 
 ## Deliberately not built
@@ -251,14 +255,14 @@ otherwise a bearer credential layered on a bearer credential.
 | Silent writes | Mitigated - inbox proposals only |
 | Log leaking data | Mitigated - content-free receipts |
 | Companion as a second data surface | Mitigated - receipt stream only, no values, no vote |
+| Presentation replay by another app | Mitigated - key binding; copied bytes need a key to present |
 | Consent fatigue | **Partial** - scoping helps; it's a UX problem |
 | Verifier ignores revocation | **Unsolved** - made detectable, not preventable, and shown in the demo |
 | Purpose laundering | **Unsolved** - purpose is a claim about intent, and intent is not verifiable |
 | Terms ≠ ownership | **Out of scope** - needs a rights registry |
 | Cross-verifier correlation | **Known gap** - BBS+ is the fix, not implemented |
-| Presentation replay | **Known gap** - SD-JWT key binding is the fix, not implemented |
 
-Five mitigated, one partial, two unsolved, one out of scope, two known gaps. The two rows to read
+Six mitigated, one partial, two unsolved, one out of scope, one known gap. The two rows to read
 first are the unsolved pair. Both have planned partial answers in
 `docs/plan/creative-extensions.md`, and neither answer closes them: a head digest makes a stale
 verifier undeniable without making it honest, and a first-time-purpose signal tells the creator

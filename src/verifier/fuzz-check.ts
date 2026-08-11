@@ -16,6 +16,8 @@
  * Run as part of `npm test`.
  */
 import assert from 'node:assert/strict';
+import { exportJWK, generateKeyPair } from 'jose';
+import { bindPresentation } from '../credentials/key-binding.ts';
 import { createPassport, issuePresentation } from '../credentials/passport.ts';
 import { allocateIndex, createStatusList, publishStatusList } from '../credentials/status-list.ts';
 import { DEMO_PROFILE } from './session.ts';
@@ -26,6 +28,9 @@ const MUTATIONS = 400;
 /** A single check is 2 ms. Anything past this is a hang, not a slow machine. */
 const HANG_MS = 1_000;
 const STATUS_LIST_URL = 'https://consent.example/status/fuzz';
+const APP_ID = 'app:fuzz';
+/** Fixed, because the presentation is bound once and then mutated many times. */
+const NONCE = 'fuzz-nonce';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_~.';
 
 /** mulberry32: four lines of arithmetic beats a dependency for reproducible bytes. */
@@ -56,12 +61,22 @@ const statusList = createStatusList(STATUS_LIST_URL, DEMO_PROFILE.did);
 const statusListIndex = allocateIndex(statusList);
 const published = await publishStatusList(statusList, passport.privateKey);
 
-const presentation = await issuePresentation(passport, {
+const appKeys = await generateKeyPair('ES256', { extractable: true });
+
+const issued = await issuePresentation(passport, {
   fields: ['terms.styleTransfer', 'attribution'],
   purpose: 'style-transfer',
   expiresAt: new Date(Date.now() + 60 * 60 * 1000),
   statusListIndex,
   statusListCredential: STATUS_LIST_URL,
+  appPublicKey: await exportJWK(appKeys.publicKey),
+});
+
+// Mutations run against the bound presentation, so the app's key-binding proof is inside
+// the target rather than beside it. An edit that breaks only the proof still has to deny.
+const presentation = await bindPresentation(issued, await exportJWK(appKeys.privateKey), {
+  audience: APP_ID,
+  nonce: NONCE,
 });
 
 const check = (candidate: string) =>
@@ -70,6 +85,8 @@ const check = (candidate: string) =>
     creatorPublicKey: passport.publicKey,
     fetchStatusList: async () => published,
     statusListPublicKey: passport.publicKey,
+    verifierId: APP_ID,
+    nonce: NONCE,
   });
 
 // If the untouched presentation did not verify, every denial below would be free and the

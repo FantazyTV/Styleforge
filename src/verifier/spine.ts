@@ -8,11 +8,13 @@
  * Run with `npm run spine`.
  */
 import assert from 'node:assert/strict';
-import { generateKeyPair } from 'jose';
+import { randomUUID } from 'node:crypto';
+import { exportJWK, generateKeyPair } from 'jose';
+import { bindPresentation } from '../credentials/key-binding.ts';
 import { createPassport, issuePresentation } from '../credentials/passport.ts';
 import { createStatusList, publishStatusList } from '../credentials/status-list.ts';
 import { PURPOSE_TEXT, type CreatorProfile } from '../credentials/terms.ts';
-import { checkAccess } from './check-access.ts';
+import { checkAccess, type AccessCheck, type AccessDecision } from './check-access.ts';
 import { consumePass, createPassStore, grantPass, passStatus, revokePass } from './passes.ts';
 import { signReadRequest, verifyReadRequest, type ReadRequest } from './read-request.ts';
 import { emitReceipt, type ReceiptLog } from './receipts.ts';
@@ -51,10 +53,35 @@ const fetchStatusList = async (url: string): Promise<string> => {
   return published;
 };
 
+/**
+ * One app presenting to its own verifier: mint a challenge, prove the app holds the key
+ * the creator bound the credential to, then check. Every check in this file goes through
+ * here, because a presentation without that proof is not something a verifier accepts.
+ */
+async function presentTo(
+  appId: string,
+  appPrivateKey: Awaited<ReturnType<typeof exportJWK>>,
+  presentation: string,
+  overrides: Partial<AccessCheck> = {},
+): Promise<AccessDecision> {
+  const nonce = randomUUID();
+  return checkAccess({
+    presentation: await bindPresentation(presentation, appPrivateKey, { audience: appId, nonce }),
+    creatorPublicKey: passport.publicKey,
+    fetchStatusList,
+    statusListPublicKey: passport.publicKey,
+    verifierId: appId,
+    nonce,
+    ...overrides,
+  });
+}
+
 line('creator', `${profile.card}, terms signed under ${profile.did}`);
 
 // 1. An app asks. It over-asks on purpose: contact is not justified by style transfer.
 const appKeys = await generateKeyPair('ES256', { extractable: true });
+const appPrivateJwk = await exportJWK(appKeys.privateKey);
+const appPublicJwk = await exportJWK(appKeys.publicKey);
 const request: ReadRequest = {
   app: { id: 'app:style-forge', name: 'StyleForge' },
   read: ['terms.styleTransfer', 'attribution', 'contact'],
@@ -106,6 +133,7 @@ const presentation = await issuePresentation(passport, {
   expiresAt: new Date(pass.expiresAt),
   statusListIndex: pass.statusListIndex,
   statusListCredential: STATUS_LIST_URL,
+  appPublicKey: appPublicJwk,
 });
 consumePass(pass);
 assert.ok(
@@ -114,12 +142,7 @@ assert.ok(
 );
 
 // 5. The verifier checks. This is the "yes" half of the demo.
-const before = await checkAccess({
-  presentation,
-  creatorPublicKey: passport.publicKey,
-  fetchStatusList,
-  statusListPublicKey: passport.publicKey,
-});
+const before = await presentTo('app:style-forge', appPrivateJwk, presentation);
 emitReceipt(receipts, {
   type: 'read',
   app: pass.app,
@@ -148,12 +171,7 @@ assert.equal(passStatus(pass), 'revoked');
 line('creator revokes', `bit ${pass.statusListIndex} flipped, status list republished`);
 
 // 7. The same presentation, unchanged, now fails. Nothing was taken back from the app.
-const after = await checkAccess({
-  presentation,
-  creatorPublicKey: passport.publicKey,
-  fetchStatusList,
-  statusListPublicKey: passport.publicKey,
-});
+const after = await presentTo('app:style-forge', appPrivateJwk, presentation);
 emitReceipt(receipts, {
   type: 'denied',
   app: pass.app,
@@ -169,36 +187,28 @@ assert.deepEqual(after.disclosed, {}, 'a denial hands back no field values');
 line('verifier re-checks', `refused. ${after.reason}`);
 
 // 8. Fail closed on the paths that are not revocation.
-const unreachable = await checkAccess({
-  presentation,
-  creatorPublicKey: passport.publicKey,
+const unreachable = await presentTo('app:style-forge', appPrivateJwk, presentation, {
   fetchStatusList: async () => {
     throw new Error('status list unreachable');
   },
-  statusListPublicKey: passport.publicKey,
 });
 assert.equal(unreachable.allowed, false, 'an unreachable status list must deny, not allow');
 
-const expired = await checkAccess({
-  presentation,
-  creatorPublicKey: passport.publicKey,
-  fetchStatusList,
-  statusListPublicKey: passport.publicKey,
+const expired = await presentTo('app:style-forge', appPrivateJwk, presentation, {
   now: new Date(Date.now() + 2 * 60 * 60 * 1000),
 });
 assert.equal(expired.allowed, false, 'an expired credential must deny');
 
 const otherCreator = await createPassport(profile);
-const wrongKey = await checkAccess({
-  presentation,
+const wrongKey = await presentTo('app:style-forge', appPrivateJwk, presentation, {
   creatorPublicKey: otherCreator.publicKey,
-  fetchStatusList,
-  statusListPublicKey: passport.publicKey,
 });
 assert.equal(wrongKey.allowed, false, 'a credential signed by somebody else must deny');
 
 // 9. A second app holds its own pass on its own status-list index, so the revocation
 // above is not a blanket kill switch. This is why a credential is issued per pass.
+const otherKeys = await generateKeyPair('ES256', { extractable: true });
+const otherPrivateJwk = await exportJWK(otherKeys.privateKey);
 const otherPass = grantPass(passes, statusList, {
   ...received,
   app: { id: 'app:quotebot', name: 'QuoteBot' },
@@ -209,15 +219,36 @@ const otherPresentation = await issuePresentation(passport, {
   expiresAt: new Date(otherPass.expiresAt),
   statusListIndex: otherPass.statusListIndex,
   statusListCredential: STATUS_LIST_URL,
+  appPublicKey: await exportJWK(otherKeys.publicKey),
 });
-const otherCheck = await checkAccess({
-  presentation: otherPresentation,
+const otherCheck = await presentTo('app:quotebot', otherPrivateJwk, otherPresentation);
+assert.ok(otherCheck.allowed, 'revoking one app must not revoke another app');
+line('second app checks', `allowed. bit ${otherPass.statusListIndex} was never flipped`);
+
+// 9b. QuoteBot's presentation, in StyleForge's hands. Its own bit is clear and it has
+// not expired, so the only thing standing between the stolen bytes and a valid answer
+// is the key binding. Both ways of using them have to fail.
+const stolenReproof = await presentTo('app:style-forge', appPrivateJwk, otherPresentation);
+assert.equal(stolenReproof.allowed, false, 'an app must not prove possession of a key it does not hold');
+assert.equal(stolenReproof.reason, 'This consent credential could not be verified.');
+
+// And replaying QuoteBot's proof verbatim does not help either: it names QuoteBot as
+// the verifier it answers, so StyleForge's verifier refuses it before checking a signature.
+const quotebotNonce = randomUUID();
+const stolenVerbatim = await checkAccess({
+  presentation: await bindPresentation(otherPresentation, otherPrivateJwk, {
+    audience: 'app:quotebot',
+    nonce: quotebotNonce,
+  }),
   creatorPublicKey: passport.publicKey,
   fetchStatusList,
   statusListPublicKey: passport.publicKey,
+  verifierId: 'app:style-forge',
+  nonce: quotebotNonce,
 });
-assert.ok(otherCheck.allowed, 'revoking one app must not revoke another app');
-line('second app checks', `allowed. bit ${otherPass.statusListIndex} was never flipped`);
+assert.equal(stolenVerbatim.allowed, false, 'a proof addressed to another verifier must not be accepted');
+assert.equal(stolenVerbatim.reason, 'This consent was issued to a different app.');
+line('replay by another app', 'refused both ways: wrong key, and a proof addressed elsewhere');
 
 // 10. "Edit request": a licensing ask does justify contact, and the creator strikes it
 // anyway. This is the creator narrowing rather than facing a binary.

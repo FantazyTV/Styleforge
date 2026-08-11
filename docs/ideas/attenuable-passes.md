@@ -3,10 +3,11 @@
 **Proposed. Not built.** Closes a gap the threat model does not currently contain, which is the main
 argument for writing it down.
 
-**Status:** only the prerequisite is planned. `docs/plan/creative-extensions.md` 2.3 adds SD-JWT key
-binding, which closes the presentation-replay gap this document surfaced in passing and is now its
-own row in `architecture/threat-model.md`. Without it, a macaroon construction would be a bearer
-credential layered on a bearer credential. Not planned: the HMAC caveat chain, narrowing-only
+**Status:** the prerequisite is now built. SD-JWT key binding shipped as D-034
+(`src/credentials/key-binding.ts`), closing the presentation-replay gap this document surfaced in
+passing: it is threat-model T-9 rather than a known gap. That removes the objection that a macaroon
+construction here would be a bearer credential layered on a bearer credential, and it removes
+nothing else. Still not planned: the HMAC caveat chain, narrowing-only
 enforcement, the delegation tree in the passes list, and the ADR about carrying two credential
 formats that has to come before any of it.
 
@@ -26,11 +27,14 @@ it do with it?**
 Our current answer is that we have no answer. There are exactly two ways the chain can go today, and
 both are bad:
 
-1. **StyleForge passes the presentation bytes down the chain.** They are bearer credentials. The
-   captioning tool now holds the creator's disclosed terms with full scope, indefinitely, and the
-   creator has no receipt for it and no name for it in their passes list. Revocation still works,
-   because the status list bit is checked by whoever holds the bytes, which is the one thing that
-   saves this from being a total failure. Everything else about it is a total failure.
+1. **StyleForge passes the presentation bytes down the chain.** The captioning tool now holds the
+   creator's disclosed terms with full scope, indefinitely, and the creator has no receipt for it
+   and no name for it in their passes list. Two things limit the damage and neither fixes it. The
+   status-list bit is checked by whoever holds the bytes, so revocation still reaches down the
+   chain. And since D-034 the sub-agent cannot *present* what it holds: the proof a verifier
+   demands needs StyleForge's key. What it can still do is simply read the disclosed values, which
+   are plaintext in the bytes it was handed. Key binding stops a sub-agent claiming consent; it
+   does not stop it learning what the consent said.
 2. **StyleForge does not pass anything down**, and every sub-agent operates with no consent
    information at all, which is how terms get ignored by tools that never knew they existed.
 
@@ -97,9 +101,11 @@ one is the argument.
 weakness too. A stolen macaroon works for whoever stole it. Macaroons have third-party caveats
 (discharge from an external service) that address this, and the shape that would fit here is a
 caveat requiring the holder to demonstrate possession of a key. That is SD-JWT key binding, which
-our stack already supports and we do not currently use. So the honest version of this idea is
-"macaroon-style attenuation over key-bound presentations", and the fact that we do not use key
-binding today is a gap this idea would force us to close first.
+our stack supports and which we now use (D-034). So the honest version of this idea is
+"macaroon-style attenuation over key-bound presentations", and the layer it needs underneath it is
+the one thing here that exists. What a chain would still have to answer: each hop needs a key of
+its own for the caveat to mean anything, and issuing those keys is the delegation problem the
+caveat chain was supposed to solve.
 
 **"You now have two credential formats."** Yes, and it needs an ADR before a line is written. The
 alternative reading is that attenuation belongs *inside* the SD-JWT presentation as a chained set of

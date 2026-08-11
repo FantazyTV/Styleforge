@@ -10,7 +10,9 @@
  * In memory on purpose. The authoritative revocation signal is the published status
  * list, not this object, so restarting the demo loses history and never loses safety.
  */
-import { generateKeyPair, type CryptoKey } from 'jose';
+import { randomUUID } from 'node:crypto';
+import { exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
+import { bindPresentation } from '../credentials/key-binding.ts';
 import { createPassport, issuePresentation, type Passport } from '../credentials/passport.ts';
 import {
   createStatusList,
@@ -175,8 +177,17 @@ export interface RefusedEscalation {
   at: string;
 }
 
-/** An app's own signing keypair, so its read requests carry a signature we can check. */
-type AppKeys = { privateKey: CryptoKey; publicKey: CryptoKey };
+/**
+ * An app's own keypair. It signs read requests with it, and it proves possession of it
+ * every time it presents, which is why the same pair is kept in both shapes: `jose`
+ * verifies the request, `@sd-jwt` signs the key-binding proof.
+ */
+type AppKeys = {
+  privateKey: CryptoKey;
+  publicKey: CryptoKey;
+  privateJwk: JWK;
+  publicJwk: JWK;
+};
 
 /** A request waiting on the creator's Approve / Edit request / Deny. */
 interface PendingRequest {
@@ -305,7 +316,12 @@ export class Session {
     const published = await publishStatusList(statusList, passport.privateKey);
     const appKeys = new Map<string, AppKeys>();
     for (const app of DEMO_APPS) {
-      appKeys.set(app.id, await generateKeyPair('ES256', { extractable: true }));
+      const keys = await generateKeyPair('ES256', { extractable: true });
+      appKeys.set(app.id, {
+        ...keys,
+        privateJwk: await exportJWK(keys.privateKey),
+        publicJwk: await exportJWK(keys.publicKey),
+      });
     }
     return new Session(passport, statusList, createPassStore(), published, appKeys);
   }
@@ -365,6 +381,11 @@ export class Session {
     if (!entry) throw new Error(`no pending request ${requestId}`);
     this.pending.delete(requestId);
 
+    // Looked up before the pass is minted: an app we hold no key for cannot be issued a
+    // credential it would never be able to present.
+    const keys = this.appKeys.get(entry.request.app.id);
+    if (!keys) throw new Error(`unknown app ${entry.request.app.id}`);
+
     const pass = grantPass(this.passes, this.statusList, entry.request, grantedFields);
     this.receipt('pass-granted', pass, { narrowed: pass.narrowedByUser });
 
@@ -374,6 +395,7 @@ export class Session {
       expiresAt: new Date(pass.expiresAt),
       statusListIndex: pass.statusListIndex,
       statusListCredential: STATUS_LIST_URL,
+      appPublicKey: keys.publicJwk,
     });
     this.held.set(pass.id, {
       passId: pass.id,
@@ -413,13 +435,24 @@ export class Session {
   async check(passId: string): Promise<void> {
     const holder = this.held.get(passId);
     if (!holder) throw new Error(`no presentation held for pass ${passId}`);
+    const keys = this.appKeys.get(holder.app);
+    if (!keys) throw new Error(`unknown app ${holder.app}`);
     const pass = this.passes.get(passId);
 
+    // A fresh challenge per check, answered by the app's own key. The held bytes never
+    // change; what changes is that the app has to prove, again, that it is still the app
+    // the creator approved. That proof is what a copied presentation cannot reproduce.
+    const nonce = randomUUID();
     const decision = await checkAccess({
-      presentation: holder.presentation,
+      presentation: await bindPresentation(holder.presentation, keys.privateJwk, {
+        audience: holder.app,
+        nonce,
+      }),
       creatorPublicKey: this.passport.publicKey,
       fetchStatusList: (url) => this.fetchStatusList(url),
       statusListPublicKey: this.passport.publicKey,
+      verifierId: holder.app,
+      nonce,
     });
     holder.decision = decision;
     holder.checkedAt = new Date().toISOString();
