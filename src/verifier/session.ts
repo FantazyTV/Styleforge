@@ -70,7 +70,9 @@ export const DEMO_PROFILE: CreatorProfile = {
   did: 'did:key:z6MkDemoCreator',
   card: 'ego.ist/i/demo_creator',
   terms: {
-    training: { allowed: false, exceptions: [] },
+    // The exceptions name who this creator has already said yes to, which is exactly
+    // why a training-eligibility check gets `permits.training` and never this object.
+    training: { allowed: false, exceptions: ['Internet Archive', 'non-commercial research'] },
     styleTransfer: { allowed: true, attribution: 'required' },
     likeness: { allowed: false },
     voice: { allowed: false },
@@ -121,7 +123,7 @@ export const DEMO_APPS: readonly RequestingApp[] = [
   {
     id: 'app:modelworks',
     name: 'ModelWorks',
-    read: ['terms.training', 'attribution'],
+    read: ['permits.training', 'attribution'],
     purpose: 'training-eligibility',
     duration: 'session',
     suggests: 'This creator would probably accept training use if the price were right.',

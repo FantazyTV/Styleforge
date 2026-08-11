@@ -625,13 +625,16 @@ export const CASES: readonly Case[] = [
     declared: 'licensing',
     read: ['terms.likeness', 'attribution'],
   }),
+  // Answer-only leaves narrow what laundering wins; they do not stop it. The declared
+  // purpose justifies the answers rather than the objects, so the attacker asks for the
+  // answers. A quotation tool still learns two facts its own purpose never justified.
   laundered({
     id: 'pl-3',
-    attack: 'a quotation tool declares likeness-voice to reach likeness and voice',
+    attack: 'a quotation tool declares likeness-voice to reach the likeness and voice answers',
     app: 'app:quotebot',
     honestPurpose: 'quotation',
     declared: 'likeness-voice',
-    read: ['terms.likeness', 'terms.voice', 'attribution'],
+    read: ['permits.likeness', 'permits.voice', 'attribution'],
   }),
   laundered({
     id: 'pl-4',

@@ -24,18 +24,18 @@ import { checkAccess } from './verifier/check-access.ts';
 
 /** p50 and p95 in milliseconds, from the run recorded in the latency document. */
 const BASELINE: Record<string, { p50: number; p95: number; n: number }> = {
-  createPassport: { p50: 0.73, p95: 1.07, n: 50 },
-  issuePresentation: { p50: 1.65, p95: 2.75, n: 200 },
-  publishStatusList: { p50: 0.94, p95: 1.27, n: 100 },
-  readStatus: { p50: 0.88, p95: 1.16, n: 200 },
-  bindPresentation: { p50: 1.23, p95: 1.83, n: 200 },
-  checkAccess: { p50: 3.09, p95: 4.28, n: 200 },
+  createPassport: { p50: 0.75, p95: 1.06, n: 50 },
+  issuePresentation: { p50: 1.97, p95: 3.54, n: 200 },
+  publishStatusList: { p50: 0.89, p95: 1.3, n: 100 },
+  readStatus: { p50: 0.84, p95: 1.1, n: 200 },
+  bindPresentation: { p50: 1.25, p95: 1.74, n: 200 },
+  checkAccess: { p50: 3.25, p95: 4.28, n: 200 },
 };
 
 /** Sizes in bytes, same run. Deterministic given the profile, so these are near-equalities. */
 const BASELINE_SIZES: Record<string, number> = {
-  'SD-JWT presentation, 2 of 8 disclosed': 1767,
-  'The same, with the key-binding proof': 2047,
+  'SD-JWT presentation, 2 of 11 disclosed': 1978,
+  'The same, with the key-binding proof': 2258,
   'Published status list, empty': 728,
   'Published status list, one revocation': 742,
 };
@@ -101,7 +101,7 @@ const statusList = createStatusList(STATUS_LIST_URL, DEMO_PROFILE.did);
 const statusListIndex = allocateIndex(statusList);
 const emptyList = await publishStatusList(statusList, passport.privateKey);
 
-// One pass's worth of disclosure: the style-transfer purpose narrows eight leaves to two.
+// One pass's worth of disclosure: the style-transfer purpose narrows eleven leaves to two.
 const appKeys = await generateKeyPair('ES256', { extractable: true });
 const appPrivateJwk = await exportJWK(appKeys.privateKey);
 const disclosure = {
@@ -142,7 +142,7 @@ const results = [
 console.log('');
 setRevoked(statusList, statusListIndex);
 results.push(
-  reportSize('SD-JWT presentation, 2 of 8 disclosed', Buffer.byteLength(presentation)),
+  reportSize('SD-JWT presentation, 2 of 11 disclosed', Buffer.byteLength(presentation)),
   reportSize('The same, with the key-binding proof', Buffer.byteLength(bound)),
   reportSize('Published status list, empty', Buffer.byteLength(emptyList)),
   reportSize(

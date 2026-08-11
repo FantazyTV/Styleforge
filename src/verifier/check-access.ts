@@ -77,6 +77,14 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
   if (!proof) {
     return denied('This app did not prove it holds the key the creator approved.');
   }
+  // The last character of a base64url-encoded 64-byte signature carries four bits that
+  // encode nothing, so fifteen rewrites of it decode to the identical signature and would
+  // otherwise verify. No value is tampered with and nothing is gained - but they are bytes
+  // we did not produce, and the credential's own signature is already immune because the
+  // proof hashes it. Refusing them keeps one rule instead of one rule and an exception.
+  if (!isCanonicalJwt(check.presentation.split('~').pop() ?? '')) {
+    return denied('This proof was re-encoded after it was signed, so it cannot be trusted.');
+  }
   if (proof.aud !== check.verifierId) {
     return denied('This consent was issued to a different app.');
   }
@@ -156,17 +164,23 @@ export async function checkAccess(check: AccessCheck): Promise<AccessDecision> {
   };
 }
 
-/** Collapse the verified subject back into the dotted field paths the rest of the system uses. */
+/**
+ * Collapse the verified subject back into the dotted field paths the rest of the system
+ * uses. Groups (`terms`, `permits`) are read one level down, and anything whose dotted
+ * path is not a known field is ignored rather than guessed at.
+ */
 function flattenDisclosed(subject: unknown): Partial<Record<FieldPath, unknown>> {
   const disclosed: Partial<Record<FieldPath, unknown>> = {};
   if (typeof subject !== 'object' || subject === null) return disclosed;
   for (const [key, value] of Object.entries(subject as Record<string, unknown>)) {
-    if (key === 'terms' && typeof value === 'object' && value !== null) {
-      for (const [leaf, leafValue] of Object.entries(value as Record<string, unknown>)) {
-        disclosed[`terms.${leaf}` as FieldPath] = leafValue;
-      }
-    } else if (ALL_FIELDS.includes(key as FieldPath)) {
+    if (ALL_FIELDS.includes(key as FieldPath)) {
       disclosed[key as FieldPath] = value;
+      continue;
+    }
+    if (typeof value !== 'object' || value === null) continue;
+    for (const [leaf, leafValue] of Object.entries(value as Record<string, unknown>)) {
+      const path = `${key}.${leaf}` as FieldPath;
+      if (ALL_FIELDS.includes(path)) disclosed[path] = leafValue;
     }
   }
   return disclosed;
@@ -212,6 +226,19 @@ function readKeyBinding(presentation: string): { aud?: unknown; nonce?: unknown 
   const [header, payload] = (segments[segments.length - 1] ?? '').split('.');
   if (decodeSegment(header)?.typ !== 'kb+jwt') return undefined;
   return decodeSegment(payload);
+}
+
+/**
+ * Whether a compact JWT is encoded the only way it can be: every segment, decoded and
+ * re-encoded from its own bytes, has to come back identical. Anything else is a rewrite
+ * of bytes somebody signed.
+ */
+function isCanonicalJwt(jwt: string): boolean {
+  const parts = jwt.split('.');
+  return (
+    parts.length === 3 &&
+    parts.every((part) => Buffer.from(part, 'base64url').toString('base64url') === part)
+  );
 }
 
 /** Base64url JSON, or undefined for anything that is not that. Attacker-supplied bytes. */

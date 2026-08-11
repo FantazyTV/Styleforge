@@ -25,7 +25,7 @@ const profile: CreatorProfile = {
   did: 'did:key:z6MkDemoCreator',
   card: 'ego.ist/i/demo-creator',
   terms: {
-    training: { allowed: false, exceptions: [] },
+    training: { allowed: false, exceptions: ['Internet Archive', 'non-commercial research'] },
     styleTransfer: { allowed: true, attribution: 'required' },
     likeness: { allowed: false },
     voice: { allowed: false },
@@ -154,7 +154,7 @@ emitReceipt(receipts, {
 assert.ok(before.allowed, 'a fresh, unrevoked pass must verify');
 assert.deepEqual(before.disclosed['terms.styleTransfer'], { allowed: true, attribution: 'required' });
 assert.equal(before.disclosed['terms.training'], undefined, 'the training policy must not leak');
-assert.equal(before.hiddenDigests, 6, 'six of the eight leaves stayed hidden');
+assert.equal(before.hiddenDigests, 9, 'nine of the eleven leaves stayed hidden');
 line('verifier checks', `allowed. received ${Object.keys(before.disclosed).length}, withheld ${before.withheldFields.length}`);
 
 // 6. The creator revokes, and the list is republished.

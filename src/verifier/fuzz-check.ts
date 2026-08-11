@@ -9,7 +9,10 @@
  * The mutations are single-character substitutions only. Deleting a disclosure is not an
  * attack: it produces a shorter, honest presentation that discloses less, and the verifier
  * is right to allow it. Substitution is the family that has to fail, because every byte of
- * a presentation is either signed or covered by a digest.
+ * a presentation is signed, covered by a digest, or the only encoding of the bytes that
+ * are. That last clause is the fuzzer's second finding: the trailing character of a
+ * base64url signature carries four bits that encode nothing, so `checkAccess` refuses a
+ * proof that does not re-encode to exactly what arrived (D-036).
  *
  * Seeded, so a failure is reproducible from the seed printed in the header.
  *

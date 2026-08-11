@@ -19,7 +19,7 @@ checkable and violations detectable. We cannot make a non-compliant party comply
 
 Look closely at "violations detectable" and it is narrower than it sounds. What we detect is a
 verifier that **checked badly** - a stale status read, a widened request. What we cannot detect at
-all is a verifier that checked correctly, received `terms.training: not allowed`, and trained on the
+all is a verifier that checked correctly, received `permits.training: false`, and trained on the
 creator's work anyway. That is the violation creators actually fear. It is the one the whole project
 is motivated by. And our answer is currently that we would never know.
 

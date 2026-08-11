@@ -119,13 +119,23 @@ and all 1,530 single-byte edits deny.
 
 Section 2.3. Start the clock before writing anything.
 
-- [ ] check the key-binding surface against the **installed** `@sd-jwt/core` signature (code rule 9)
-  - [ ] if it does not line up in 30 minutes: **stop**, revert, log it as v2, move on
-- [ ] `src/credentials/passport.ts`: KB-JWT bound to the app's public key plus a nonce
-- [ ] `src/verifier/check-access.ts`: require and verify it; failure is a denial with a reason
-- [ ] `src/verifier/spine.ts`: presentation issued for app A, replayed by app B, is refused
-- [ ] `architecture/threat-model.md`: move the presentation-replay row out of "known gap"
-- [ ] `npm test`
+- [x] check the key-binding surface against the **installed** `@sd-jwt/core` signature (code rule 9)
+  - [x] cleared in ten minutes of the thirty: `kbSigner`/`kbSignAlg`, `present(bytes, undefined,
+        { kb })`, `kbVerifier`, `verify(bytes, { keyBindingNonce })`, and correct refusals for a
+        wrong nonce, a missing proof and an impostor signature
+- [x] `src/credentials/key-binding.ts`: the app signs the KB-JWT, not the creator, so the proof
+      means something. `passport.ts` names the app's key in `cnf`
+- [x] `src/verifier/check-access.ts`: require and verify it; `verifierId` and `nonce` are required
+      fields, so no path checks a presentation without demanding proof
+- [x] `src/verifier/spine.ts`: presentation issued for app A, replayed by app B, is refused
+  - [x] both shapes: app B binds with its own key, and app B replays app A's proof verbatim
+- [x] `architecture/threat-model.md`: move the presentation-replay row out of "known gap"
+- [x] `npm test`
+
+Shipped as D-034, T-9. The proof is per check rather than per pass: the verifier issues the
+challenge, so a captured presentation is not a bearer token even against the verifier it was minted
+for. Cost re-recorded in the bench: `checkAccess` 2.20 -> 3.09 ms p50. A bug fell out on the way -
+`countSentDisclosures` counted the trailing segment, empty without a proof and the proof with one.
 
 ---
 
@@ -133,13 +143,23 @@ Section 2.3. Start the clock before writing anything.
 
 Section 1.2. Do this last. It widens `ALL_FIELDS`.
 
-- [ ] `src/credentials/terms.ts`: derived boolean leaves (`permits.training` and siblings)
-- [ ] add them to `ALL_FIELDS` and `DISCLOSURE_FRAME`
-- [ ] rewrite `DISCLOSABLE_BY_PURPOSE` so answer-only purposes get the boolean, never the object
-- [ ] fix the fallout: `emitReceipt`'s field check, `withheldFields`, and the hard-coded
+- [x] `src/credentials/terms.ts`: derived boolean leaves (`permits.training` and siblings)
+  - [x] three, not six: `ANSWERABLE_TERMS` holds only the terms a purpose asks as a question
+        (D-035). Six put `permits.styleTransfer` on screen as "withheld" underneath the
+        `terms.styleTransfer` it is derived from, which is a row that says something false
+- [x] add them to `ALL_FIELDS` and `DISCLOSURE_FRAME`
+- [x] rewrite `DISCLOSABLE_BY_PURPOSE` so answer-only purposes get the boolean, never the object
+- [x] fix the fallout: `emitReceipt`'s field check, `withheldFields`, and the hard-coded
       `hiddenDigests === 7` in `src/verifier/session-check.ts`
-- [ ] `npm test` immediately - revert if red for 30 minutes
-- [ ] nothing anywhere calls this "predicate disclosure" or "zero-knowledge"
+  - [x] and `flattenDisclosed`, which hard-coded `terms` as the only group; it now reads any group
+        whose dotted leaf is a known field
+  - [x] and dojo pl-3, which stopped escalating until it asked for the answers rather than the
+        objects. Answer leaves narrow what U-6 wins; they do not close it
+- [x] `npm test` immediately - revert if red for 30 minutes
+- [x] nothing anywhere calls this "predicate disclosure" or "zero-knowledge"
+
+Shipped as D-035. ModelWorks now reads `permits.training: false` and never `terms.training`, whose
+`exceptions` list names who the creator has already licensed. `ALL_FIELDS` is 11.
 
 ---
 

@@ -23,9 +23,16 @@ sweep found 82 positions, all inside the disclosure segments, where an edit stil
 the verifier - but it dropped it silently, and the verifier reported an altered field as merely
 withheld, which is a different claim to make to a creator. `checkAccess` now compares disclosures
 sent against fields accepted and refuses the difference (D-033). All 1,530 single-byte edits deny.
+**Also built:** minimisation is no longer only field-shaped. Three terms carry a derived yes/no
+answer leaf, so a purpose that asks a question gets the answer and never the policy behind it: a
+training-eligibility check reads `permits.training` and not `terms.training`, whose `exceptions`
+list names the parties the creator has already licensed (D-035). Not a predicate proof, and the
+docs say so in every place it appears.
 **Residual:** the disclosure matrix is our policy judgement. A wrong mapping over-discloses
 correctly-signed data. The fuzzer mutates bytes, so it says nothing about a holder that
-legitimately signs the wrong subset.
+legitimately signs the wrong subset. And the answer leaves move the judgement rather than removing
+it: deciding that training eligibility is a question and quotation is not is a policy call sitting
+in one table in `terms.ts`.
 
 ### T-2 - Scope escalation via prompt injection
 *Poisoned content persuades an agent to request more than authorised.*

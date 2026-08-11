@@ -11,6 +11,7 @@ import { SDJwtInstance, type SdJwtPayload } from '@sd-jwt/core';
 import { digest, generateSalt, ES256 } from '@sd-jwt/crypto-nodejs';
 import type { JWK } from 'jose';
 import {
+  derivePermits,
   DISCLOSURE_FRAME,
   narrowToPurpose,
   presentationFrame,
@@ -114,6 +115,9 @@ export async function issuePresentation(
       id: profile.did,
       card: profile.card,
       terms: profile.terms,
+      // Computed here rather than stored on the profile, so an answer can never drift
+      // out of step with the policy it answers for.
+      permits: derivePermits(profile.terms),
       attribution: profile.attribution,
       contact: profile.contact,
     },

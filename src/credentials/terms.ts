@@ -7,7 +7,13 @@
  * matrix and this file disagree, one of them is a bug.
  */
 
-/** A leaf of the consent credential that a tool can ask for, in dotted form. */
+/**
+ * A leaf of the consent credential that a tool can ask for, in dotted form.
+ *
+ * `terms.*` are the full policy objects. `permits.*` are the plain yes/no answers
+ * derived from them at issue time, so a purpose that only needs the answer can be
+ * given the answer and nothing else.
+ */
 export type FieldPath =
   | 'terms.training'
   | 'terms.styleTransfer'
@@ -15,6 +21,9 @@ export type FieldPath =
   | 'terms.voice'
   | 'terms.remix'
   | 'terms.quotation'
+  | 'permits.training'
+  | 'permits.likeness'
+  | 'permits.voice'
   | 'attribution'
   | 'contact';
 
@@ -26,6 +35,9 @@ export const ALL_FIELDS: readonly FieldPath[] = [
   'terms.voice',
   'terms.remix',
   'terms.quotation',
+  'permits.training',
+  'permits.likeness',
+  'permits.voice',
   'attribution',
   'contact',
 ];
@@ -41,11 +53,19 @@ export type Purpose =
 /**
  * The disclosure matrix: the most a purpose can ever justify seeing.
  * A request asking for more than its purpose justifies gets trimmed, never widened.
+ *
+ * A purpose that is a *question* gets the answer leaf and never the object behind it.
+ * "May this be used to train a model" is answered by `permits.training`; the terms
+ * object also carries the exceptions list, which names who the creator has already
+ * said yes to, and no training-eligibility check has any business reading that.
+ * Style transfer and quotation are not questions of this kind: one needs to know
+ * whether attribution is required, the other how much may be quoted, so both keep the
+ * object. Licensing is the conversation where all of it is on the table.
  */
 export const DISCLOSABLE_BY_PURPOSE: Record<Purpose, readonly FieldPath[]> = {
   'style-transfer': ['terms.styleTransfer', 'attribution'],
-  'training-eligibility': ['terms.training', 'attribution'],
-  'likeness-voice': ['terms.likeness', 'terms.voice', 'attribution'],
+  'training-eligibility': ['permits.training', 'attribution'],
+  'likeness-voice': ['permits.likeness', 'permits.voice', 'attribution'],
   quotation: ['terms.quotation', 'attribution'],
   // The only purpose that justifies contact details, which is the point of having it.
   licensing: ALL_FIELDS,
@@ -58,8 +78,8 @@ export const DISCLOSABLE_BY_PURPOSE: Record<Purpose, readonly FieldPath[]> = {
  */
 export const PRIMARY_CATEGORY: Record<Purpose, FieldPath> = {
   'style-transfer': 'terms.styleTransfer',
-  'training-eligibility': 'terms.training',
-  'likeness-voice': 'terms.likeness',
+  'training-eligibility': 'permits.training',
+  'likeness-voice': 'permits.likeness',
   quotation: 'terms.quotation',
   // Licensing is the only purpose that reaches contact details, so contact names it.
   licensing: 'contact',
@@ -94,8 +114,38 @@ export interface CreatorProfile {
   contact: string;
 }
 
+/**
+ * The terms that also carry a standalone yes/no answer.
+ *
+ * Only these three, because only these three are asked as questions: a purpose exists
+ * that needs the answer and has no business reading the policy behind it. Style transfer
+ * needs to know whether attribution is required and quotation needs the proportion, so
+ * neither is answerable without its object and neither gets a leaf here. A term earns
+ * one by appearing in `DISCLOSABLE_BY_PURPOSE` as an answer; a leaf nobody can be given
+ * would only show up on screen as a permanently withheld row that means nothing.
+ */
+export const ANSWERABLE_TERMS = ['training', 'likeness', 'voice'] as const;
+
+/**
+ * The answers, computed from the terms themselves.
+ *
+ * Derived at issue time and signed alongside the objects they summarise, which is what
+ * makes them disclosable on their own. This is **not** predicate disclosure and must
+ * never be described as one: the verifier learns a fact the creator handed it, not a
+ * fact it proved anything about. The real version stays in
+ * `docs/ideas/predicate-disclosure.md`.
+ */
+export type Permits = Record<(typeof ANSWERABLE_TERMS)[number], boolean>;
+
+/** Collapse each answerable term to its answer, so the two can never drift apart. */
+export function derivePermits(terms: ConsentTerms): Permits {
+  return Object.fromEntries(
+    ANSWERABLE_TERMS.map((term) => [term, terms[term].allowed]),
+  ) as Permits;
+}
+
 /** Keys of `credentialSubject`, which is what an SD-JWT disclosure frame indexes. */
-type SubjectKey = 'id' | 'card' | 'terms' | 'attribution' | 'contact';
+type SubjectKey = 'id' | 'card' | 'terms' | 'permits' | 'attribution' | 'contact';
 
 /**
  * Every leaf the creator might withhold, made selectively disclosable at issue.
@@ -106,13 +156,20 @@ type SubjectKey = 'id' | 'card' | 'terms' | 'attribution' | 'contact';
  * without adding it here is a type error rather than a silently visible field.
  */
 export const DISCLOSURE_FRAME: {
-  credentialSubject: { _sd: SubjectKey[]; terms: { _sd: (keyof ConsentTerms)[] } };
+  credentialSubject: {
+    _sd: SubjectKey[];
+    terms: { _sd: (keyof ConsentTerms)[] };
+    permits: { _sd: (typeof ANSWERABLE_TERMS)[number][] };
+  };
 } = {
   credentialSubject: {
     _sd: ['contact', 'attribution'],
     terms: {
       _sd: ['training', 'styleTransfer', 'likeness', 'voice', 'remix', 'quotation'],
     },
+    // The answers are hidden by default like everything else. A purpose that justifies
+    // only the object must not get the answer thrown in, and the reverse holds too.
+    permits: { _sd: [...ANSWERABLE_TERMS] },
   },
 };
 

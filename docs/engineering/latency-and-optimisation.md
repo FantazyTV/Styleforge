@@ -20,29 +20,29 @@ n=200 (D-032).
 
 | Operation | p50 | p95 | n |
 | - | - | - | - |
-| `createPassport` (sign the consent VC, 8 disclosable leaves) | 0.73 ms | 1.07 ms | 50 |
-| `issuePresentation` (selective disclosure, 2 of 8 fields) | 1.65 ms | 2.75 ms | 200 |
-| `publishStatusList` (sign 131,072-bit list) | 0.94 ms | 1.27 ms | 100 |
-| `readStatus` (verify list signature, read one bit) | 0.88 ms | 1.16 ms | 200 |
-| `bindPresentation` (the app's key-binding proof) | 1.23 ms | 1.83 ms | 200 |
-| **`checkAccess` (the whole decision)** | **3.09 ms** | **4.28 ms** | 200 |
+| `createPassport` (sign the consent VC, 11 disclosable leaves) | 0.75 ms | 1.06 ms | 50 |
+| `issuePresentation` (selective disclosure, 2 of 11 fields) | 1.97 ms | 3.54 ms | 200 |
+| `publishStatusList` (sign 131,072-bit list) | 0.89 ms | 1.30 ms | 100 |
+| `readStatus` (verify list signature, read one bit) | 0.84 ms | 1.10 ms | 200 |
+| `bindPresentation` (the app's key-binding proof) | 1.25 ms | 1.74 ms | 200 |
+| **`checkAccess` (the whole decision)** | **3.25 ms** | **4.28 ms** | 200 |
 
 Payload sizes, same run. These are deterministic given the profile, so the bench gates them at 10%:
 a presentation that grows means a field stopped being withheld.
 
 | Artifact | Size |
 | - | - |
-| SD-JWT presentation, 2 fields disclosed of 8 | 1,767 bytes |
-| The same, with the app's key-binding proof | 2,047 bytes |
+| SD-JWT presentation, 2 fields disclosed of 11 | 1,978 bytes |
+| The same, with the app's key-binding proof | 2,258 bytes |
 | Published status list, empty | 728 bytes |
 | Published status list, one revocation | 742 bytes |
 
-These figures replace the ones recorded before the bench was committed. They are higher for two
-reasons: the earlier harness used a shorter creator profile than the demo's, and both `checkAccess`
-and the presentation have since gained work. `checkAccess` reads the status-list head digest
-(D-031) and now verifies the app's key-binding proof (D-034); the presentation carries the app's
-public key in `cnf`, which is the 189 bytes between 1,578 and 1,767. Nothing in the conclusions
-below moves.
+These figures replace the ones recorded before the bench was committed, and they are higher for
+reasons worth naming rather than smoothing over. The earlier harness used a shorter creator profile
+than the demo's. `checkAccess` has since gained the status-list head digest (D-031) and the
+key-binding check (D-034). The presentation carries the app's public key in `cnf`, and the
+credential now carries three derived answer leaves as well as the six terms objects (D-035), which
+is 11 disclosable leaves rather than 8. Nothing in the conclusions below moves.
 
 ## The finding
 
@@ -92,7 +92,7 @@ Things we are explicitly **not** doing, and why:
 - **Caching verified presentations.** Saves 3 ms, and introduces a cache whose invalidation is the
   revocation problem again, in a second place. Key binding makes it worse than useless: the proof is
   per-check by design, so a cached verdict is a cached answer to a question nobody asked again.
-- **Smaller presentations.** A bound presentation is 2,047 bytes, which is a second TCP segment on a
+- **Smaller presentations.** A bound presentation is 2,258 bytes, which is a second TCP segment on a
   1,500-byte path. Worth one line in a v2 note, not a day: the fetch beside it costs 20-300 ms.
 
 ## Where the time actually should go
@@ -103,7 +103,7 @@ A production verifier's read, with the costs we can name:
 | - | - | - |
 | Fetch status list | 20-300 ms | Only by caching, which is the problem, not the fix |
 | Verify list signature and read the bit | 0.88 ms | No, and no reason to want to |
-| Verify presentation and proof, decide | 3.09 ms total, the row above included | No |
+| Verify presentation and proof, decide | 3.25 ms total, the row above included | No |
 | Emit receipt | Sub-ms locally; a network hop if receipts are published | Batchable |
 
 ## What to build, in order
