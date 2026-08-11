@@ -114,6 +114,7 @@
   .tag.yes { color: var(--yes); border-color: var(--yes); background: var(--yes-bg); }
   .tag.no { color: var(--no); border-color: var(--no); background: var(--no-bg); }
   .tag.warn { color: var(--warn); border-color: var(--warn); }
+  .sub.warn-text { color: var(--warn); }
   .verdict {
     display: flex; align-items: center; gap: 10px; padding: 10px 12px;
     border-radius: 8px; font-weight: 600; margin-bottom: 10px;
@@ -346,6 +347,27 @@ function drawCard(lookup) {
 }
 
 /**
+ * One sentence about this app's track record with this reason, from the receipt log.
+ *
+ * Nothing checks that a declared purpose matches the actual use, and nothing could
+ * (threat-model U-6). All this does is hand the creator a fact they could not otherwise
+ * have before they decide. It never blocks and never advises.
+ */
+function historyLine(ask) {
+  const reason = PURPOSE_LABELS[ask.purpose];
+  const before = ask.history.otherPurposesUsed.map((purpose) => PURPOSE_LABELS[purpose]);
+  const first = ask.history.firstTimeForThisApp
+    ? `This is the first time ${ask.appName} has asked you for ${reason}.`
+    : `${ask.appName} has asked you for ${reason} ${ask.history.timesAsked} time`
+      + `${ask.history.timesAsked === 1 ? '' : 's'} before.`;
+  const rest = before.length ? ` It has previously asked for ${before.join(', ')}.` : '';
+  return el('p', {
+    className: ask.history.firstTimeForThisApp ? 'sub warn-text' : 'sub',
+    textContent: first + rest,
+  });
+}
+
+/**
  * The request screen: who, what, why, how long, and Approve / Edit request / Deny.
  * Every justified field is a checkbox, so narrowing the ask is one click rather than a
  * separate mode. Fields the declared purpose does not justify are shown already struck:
@@ -380,6 +402,7 @@ function drawPending(pending) {
       el('h3', { textContent: `${ask.appName} is asking` }),
       el('p', { className: 'sub', textContent:
         `${ask.purposeText}. Access would last ${DURATIONS[ask.duration]}.` }),
+      historyLine(ask),
       el('ul', {}, fields),
       el('p', { className: 'sub', style: 'margin: 10px 0 0;', textContent:
         'Untick anything you would rather not share, then approve.' }),

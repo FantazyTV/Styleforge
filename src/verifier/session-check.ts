@@ -44,6 +44,9 @@ assert.equal(
   'holding-out',
   'a decision waiting on the creator outranks anything that already finished',
 );
+// The first-time-purpose signal (threat-model U-6). Nothing has happened yet, so this
+// first ask has no history behind it and the card says so.
+assert.deepEqual(ask.history, { timesAsked: 0, firstTimeForThisApp: true, otherPurposesUsed: [] });
 
 // 2. The creator approves, striking `attribution` as well. This is "Edit request": the
 // purpose allowed that field and the creator narrowed it anyway.
@@ -111,7 +114,17 @@ assert.equal(
 
 // 7. Revoking one app never touches another. Each pass owns its own bit.
 await session.request('app:agency');
-await session.approve(session.snapshot().pending[0].id);
+// The U-6 shape on screen: a tool nobody has seen under this purpose, asking under the
+// one purpose that justifies contact details. The companion looks twice and still only
+// reports; the request is exactly as approvable as it was before.
+const agencyAsk = session.snapshot().pending[0];
+assert.ok(agencyAsk.history.firstTimeForThisApp, 'Talent Agency has never asked for licensing');
+assert.ok(
+  agencyAsk.fields.some((field) => field.field === 'contact' && field.justified),
+  'and licensing is what would justify handing over contact details',
+);
+assert.equal(session.snapshot().companion.state, 'head-tilted');
+await session.approve(agencyAsk.id);
 const final = session.snapshot();
 const agency = final.verifier.find((view) => view.app === 'app:agency')!;
 assert.ok(agency.allowed, 'an unrelated app keeps its access through another app’s revocation');
@@ -242,6 +255,27 @@ assert.equal(
   'nesting',
   'with nothing observed the companion says nothing is happening, never that all is well',
 );
+
+// 14. The signal is a history, so it has to move. StyleForge asked once and was granted
+// a pass at the top of this file; asking again is the second ask, and the card must stop
+// calling it a first time. Nothing about the decision changed, only what the creator is
+// told before making it.
+await session.request('app:style-forge');
+const repeatAsk = session.snapshot().pending[0];
+assert.equal(repeatAsk.history.timesAsked, 1, 'the count must rise on the second ask');
+assert.equal(repeatAsk.history.firstTimeForThisApp, false, 'and the first-time flag must flip');
+assert.equal(
+  session.snapshot().companion.state,
+  'holding-out',
+  'a familiar ask is an ordinary obligation, not one to look twice at',
+);
+// Style transfer does not justify contact details, so the field the signal exists to
+// protect is struck before the creator sees it either way (U-6 is about the other path).
+assert.deepEqual(
+  repeatAsk.fields.filter((field) => !field.justified).map((field) => field.field),
+  ['contact'],
+);
+session.deny(repeatAsk.id);
 
 console.log(
   `[verified] ${DEMO_APPS.length} apps wired, ${final.passes.length} passes, ` +

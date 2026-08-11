@@ -12,7 +12,7 @@
 import type { Receipt, ReceiptType } from '../verifier/receipts.ts';
 
 /**
- * Eleven of the twelve states in `architecture/companion.md`. The twelfth,
+ * Twelve of the thirteen states in `architecture/companion.md`. The thirteenth,
  * `translucent`, is not derivable here: the blindness it reports is the browser losing
  * the receipt stream, which only the browser can observe. `src/verifier/ui.html` sets
  * it directly when the stream drops, and this module deliberately cannot fake it.
@@ -21,6 +21,7 @@ export type CompanionState =
   | 'nesting'
   | 'perched'
   | 'holding-out'
+  | 'head-tilted'
   | 'trimming'
   | 'turned-away'
   | 'glancing'
@@ -52,6 +53,13 @@ export interface CompanionInput {
   receipts: readonly Receipt[];
   activePasses: number;
   pendingRequests: number;
+  /**
+   * True when one of those pending requests is an app asking, for the first time, under
+   * a purpose that would unlock the creator's contact details. Already a boolean when it
+   * arrives: the caller reduces the shape, so no field path or purpose crosses into this
+   * module (`src/companion/CLAUDE.md`, rules 1 and 4).
+   */
+  unfamiliarAsk?: boolean;
 }
 
 /**
@@ -68,6 +76,12 @@ const COPY: Record<CompanionState, { posture: string; tells: string }> = {
   'holding-out': {
     posture: 'Head up, request held out',
     tells: 'A decision is waiting for you.',
+  },
+  'head-tilted': {
+    posture: 'Head tilted, request held out',
+    tells:
+      'A decision is waiting for you. This app has not asked for this reason before, and this ' +
+      'reason is the one that would hand over your contact details.',
   },
   trimming: { posture: 'Trimming', tells: 'You granted less than was asked for.' },
   'turned-away': { posture: 'Turns away', tells: 'Nothing was granted.' },
@@ -100,7 +114,11 @@ const COPY: Record<CompanionState, { posture: string; tells: string }> = {
  * more interesting entry, so the state on screen is a row the creator can point at.
  */
 export function companionState(input: CompanionInput): CompanionView {
-  if (input.pendingRequests > 0) return view('holding-out');
+  // A pending request outranks anything that already finished, and an unfamiliar ask
+  // outranks an ordinary one: it is the same obligation with a reason to look twice. The
+  // companion still only reports. Nothing here narrows, denies or delays the request
+  // (`src/companion/CLAUDE.md`, rule 5).
+  if (input.pendingRequests > 0) return view(input.unfamiliarAsk ? 'head-tilted' : 'holding-out');
 
   const latest = input.receipts[0];
   if (!latest || RESOLVING.has(latest.type)) {
