@@ -6,17 +6,37 @@
    a button pressed). Nothing idles, nothing loops, nothing runs on a timer.
    ========================================================================== */
 
+/* Self-hosted, not a runtime CDN dependency: two files under site/fonts/,
+   each a variable-weight subset (roman 400-700, italic 400/600) covering
+   basic Latin. Inter rather than a system stack - the geometry is the
+   closest free equivalent to the SF Pro tradition without redistributing
+   Apple's own (unlicensed for this) typeface. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 380 720;
+  font-display: swap;
+  src: url("fonts/inter.woff2") format("woff2-variations"), url("fonts/inter.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 380 720;
+  font-display: swap;
+  src: url("fonts/inter-italic.woff2") format("woff2-variations"), url("fonts/inter-italic.woff2") format("woff2");
+}
+
 /* ---------------------------------------------------------------- tokens */
 :root {
-  /* Light palette. Values track src/verifier/ui.html so that moving from this
-     page into the live demo is not a jolt. */
-  --paper:   #f7f6f3;
-  --card:    #fffefc;
-  --sunk:    #f1efea;
-  --ink:     #16151a;
-  --muted:   #6b6760;
-  --line:    #e2ded6;
-  --line-soft: #ebe7e0;
+  /* Cooler, neutral light palette - paper and ink without the warm cast,
+     closer to how Apple's own marketing pages sit next to true white. */
+  --paper:   #fbfbfd;
+  --card:    #ffffff;
+  --sunk:    #f5f5f7;
+  --ink:     #1d1d1f;
+  --muted:   #6e6e73;
+  --line:    #d2d2d7;
+  --line-soft: #e8e8ed;
   --accent:  #3b3ad6;
   --accent-soft: rgba(59, 58, 214, 0.10);
   --yes:     #16794a;
@@ -26,10 +46,11 @@
   --warn:    #8a6a12;
   --warn-bg: #f7efd9;
 
-  --shadow: 0 1px 2px rgba(22, 21, 26, 0.04), 0 12px 32px rgba(22, 21, 26, 0.05);
+  --shadow: 0 1px 1px rgba(0, 0, 0, 0.02), 0 16px 40px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.02), 0 6px 18px rgba(0, 0, 0, 0.045);
 
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
-          Arial, "Noto Sans", sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          Helvetica, Arial, "Noto Sans", sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
           "Liberation Mono", monospace;
 
@@ -60,14 +81,17 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: clamp(1rem, 0.97rem + 0.16vw, 1.0625rem);
-  line-height: 1.62;
-  letter-spacing: -0.003em;
+  font-size: clamp(1rem, 0.975rem + 0.14vw, 1.0625rem);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: -0.008em;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, h4 { margin: 0; line-height: 1.08; letter-spacing: -0.028em; font-weight: 600; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.1; letter-spacing: -0.024em; font-weight: 590; }
 p { margin: 0 0 1.1em; }
 p:last-child { margin-bottom: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -179,10 +203,10 @@ a { color: inherit; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   gap: 0.5rem;
-  font: inherit; font-size: 0.94rem; font-weight: 520;
-  padding: 0.66rem 1.15rem;
+  font: inherit; font-size: 0.92rem; font-weight: 520;
+  padding: 0.62rem 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 980px;
   background: var(--card);
   color: var(--ink);
   text-decoration: none;
@@ -195,11 +219,11 @@ a { color: inherit; }
 .btn:active { transform: translateY(0); }
 
 .btn-primary {
-  background: var(--ink); color: var(--paper); border-color: var(--ink);
+  background: var(--accent); color: #fff; border-color: var(--accent);
 }
-.btn-primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, black); border-color: color-mix(in srgb, var(--accent) 88%, black); }
 
-.btn-quiet { background: transparent; padding: 0.5rem 0.9rem; font-size: 0.88rem; }
+.btn-quiet { background: transparent; padding: 0.5rem 1rem; font-size: 0.88rem; }
 
 .btn-danger { color: var(--no); border-color: var(--line); }
 .btn-danger { border-color: color-mix(in srgb, var(--no) 40%, var(--line)); }
@@ -224,16 +248,19 @@ a { color: inherit; }
 
 .display {
   font-size: clamp(2.35rem, 1.5rem + 3.6vw, 4.5rem);
-  letter-spacing: -0.036em;
-  line-height: 1.03;
+  font-weight: 650;
+  letter-spacing: -0.032em;
+  line-height: 1.07;
   margin-bottom: clamp(1.4rem, 3vw, 2rem);
 }
 
 .lede {
-  font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
-  line-height: 1.3;
-  letter-spacing: -0.022em;
-  max-width: 24ch;
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.014em;
+  color: var(--muted);
+  max-width: 26ch;
   margin-bottom: clamp(1.5rem, 3vw, 2.2rem);
   text-wrap: balance;
 }
@@ -278,21 +305,22 @@ a { color: inherit; }
 }
 
 .h-lg {
-  font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem);
-  letter-spacing: -0.032em;
-  line-height: 1.08;
+  font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem);
+  font-weight: 620;
+  letter-spacing: -0.026em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
 .h-sm {
-  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.2rem);
-  letter-spacing: -0.012em;
+  font-size: clamp(1.02rem, 0.96rem + 0.3vw, 1.15rem);
+  letter-spacing: -0.008em;
   margin-top: clamp(3rem, 6vw, 4.5rem);
   margin-bottom: 1.4rem;
   padding-top: 1.1rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 560;
 }
 
 .sub { color: var(--muted); }
@@ -331,15 +359,14 @@ a { color: inherit; }
 
 .citation {
   margin: 0;
-  padding: clamp(1.3rem, 3vw, 1.9rem);
+  padding: clamp(1.5rem, 3vw, 2.1rem);
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
 .citation blockquote { margin: 0; font-size: 0.95rem; }
 .citation-case {
-  font-size: 1.05rem; font-weight: 600; letter-spacing: -0.015em;
+  font-size: 1.05rem; font-weight: 590; letter-spacing: -0.012em;
 }
 .citation-case cite { font-style: italic; }
 .citation figcaption {
@@ -361,20 +388,21 @@ a { color: inherit; }
 .wrong-object {
   display: grid;
   gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--line-soft);
+  border-radius: 20px;
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 @media (min-width: 52rem) {
   .wrong-object { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .wrong-object li {
   background: var(--card);
-  padding: clamp(1.2rem, 3vw, 1.7rem);
+  padding: clamp(1.3rem, 3vw, 1.8rem);
 }
 .wrong-object h4 {
   font-size: 0.98rem;
+  font-weight: 590;
   margin-bottom: 0.55rem;
 }
 .wrong-object p { color: var(--muted); font-size: 0.92rem; margin: 0; }
@@ -382,8 +410,7 @@ a { color: inherit; }
 /* ----------------------------------------------------------------- demo */
 .video-frame {
   margin-top: clamp(2rem, 4vw, 3rem);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--card);
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -430,10 +457,10 @@ a { color: inherit; }
 
 .node {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: clamp(1.1rem, 2.5vw, 1.5rem);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  padding: clamp(1.2rem, 2.5vw, 1.6rem);
+  box-shadow: var(--shadow-sm);
   transition: border-color 0.4s var(--ease);
 }
 .node-kind {
@@ -442,7 +469,7 @@ a { color: inherit; }
   color: var(--muted);
   margin-bottom: 0.5rem;
 }
-.node h4 { font-size: 1.02rem; margin-bottom: 0.9rem; }
+.node h4 { font-size: 1.02rem; font-weight: 590; margin-bottom: 0.9rem; }
 
 .node-meta { margin: 0 0 1.1rem; font-size: 0.86rem; }
 .node-meta > div {
@@ -561,18 +588,18 @@ a { color: inherit; }
 .steps {
   display: grid;
   gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  background: var(--line-soft);
+  border-radius: 20px;
   overflow: hidden;
   margin-top: clamp(2rem, 4vw, 3rem);
+  box-shadow: var(--shadow-sm);
 }
 @media (min-width: 44rem) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 68rem) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .steps li {
   background: var(--card);
-  padding: clamp(1.3rem, 3vw, 1.8rem);
+  padding: clamp(1.4rem, 3vw, 1.9rem);
   transition: background 0.35s var(--ease);
 }
 .steps li:hover { background: color-mix(in srgb, var(--accent) 4%, var(--card)); }
@@ -582,7 +609,7 @@ a { color: inherit; }
   color: var(--accent);
   margin-bottom: 0.8rem;
 }
-.steps h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+.steps h3 { font-size: 1.05rem; font-weight: 590; margin-bottom: 0.5rem; }
 .steps p:last-child { color: var(--muted); font-size: 0.92rem; }
 
 .honesty { margin-top: clamp(2.5rem, 5vw, 3.5rem); }
@@ -592,9 +619,9 @@ a { color: inherit; }
 .table-scroll {
   overflow-x: auto;
   margin-top: 1.6rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .grid-table {
@@ -647,15 +674,17 @@ a { color: inherit; }
 
 .risk-card {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-left-width: 3px;
-  border-radius: 14px;
-  padding: clamp(1.3rem, 3vw, 1.8rem);
+  border-left: 3px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(1.4rem, 3vw, 1.9rem);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease);
 }
 .risk-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .risk-card.is-mitigated { border-left-color: var(--yes); }
 .risk-card.is-unsolved { border-left-color: var(--no); }
+
+.risk-card h3 { font-weight: 590; }
 
 .risk-card .status {
   font-family: var(--mono);
@@ -692,7 +721,7 @@ a { color: inherit; }
 @media (min-width: 52rem) {
   .omits li { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: start; }
 }
-.omits h3 { font-size: 1.05rem; }
+.omits h3 { font-size: 1.05rem; font-weight: 590; }
 .omits p { color: var(--muted); font-size: 0.94rem; margin: 0; max-width: var(--measure-wide); }
 
 /* --------------------------------------------------------------- footer */
