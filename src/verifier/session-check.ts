@@ -151,6 +151,13 @@ assert.equal(cached.passes.find((pass) => pass.id === agencyPass.id)!.status, 'r
 assert.ok(cachedView.allowed, 'a verifier that does not re-check keeps its stale allow');
 assert.ok(cachedView.stale, 'and the screen must mark that answer as un-rechecked');
 
+// Republishing the list technically dates every other held answer too, but a bit only
+// ever flips towards revoked, so a refusal cannot be under-stating the creator. Flagging
+// it would put an amber warning on an unrelated card mid-revocation.
+const alreadyRefused = cached.verifier.find((view) => view.app === 'app:style-forge')!;
+assert.equal(alreadyRefused.allowed, false);
+assert.equal(alreadyRefused.stale, false, 'a refusal is never flagged as a stale answer');
+
 session.act(agencyPass.id);
 const staleReceipt = session.snapshot().receipts[0];
 assert.equal(staleReceipt.type, 'stale-check');

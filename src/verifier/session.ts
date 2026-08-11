@@ -227,7 +227,7 @@ export interface Snapshot {
     hiddenDigests: number;
     statusCheckedAt?: string;
     checkedAt?: string;
-    /** True when this answer predates the current status list, so it may be wrong. */
+    /** True when this tool is showing an allow it has not re-checked since the list changed. */
     stale: boolean;
   }[];
   inbox: Proposal[];
@@ -599,7 +599,12 @@ export class Session {
           app: holder.app,
           appName: holder.appName,
           checkedAt: holder.checkedAt,
-          stale: this.isStale(holder),
+          // Only an allow can be stale in a way that matters. A status-list bit only
+          // ever flips towards revoked, so a refusal that predates the current list
+          // cannot be under-stating what the creator permits, and flagging it would
+          // put an amber warning on unrelated cards during the revocation moment.
+          // The receipt on `act` uses the raw freshness regardless of the verdict.
+          stale: this.isStale(holder) && holder.decision!.allowed,
           ...holder.decision!,
         })),
       inbox: [...this.inbox.pending.values()],
