@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consent Passport for Creators</title>
+<meta name="description" content="A creator's consent should travel with their work. A verifiable, selectively disclosable, revocable consent credential attached to the AI Passport.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script>
+  /* Set before first paint so scroll reveals never flash in and out.
+     Without JS the class is absent and every section renders visible. */
+  document.documentElement.classList.add('js');
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="site-header">
+  <div class="shell header-inner">
+    <a class="wordmark" href="#top">
+      <span class="wordmark-mark" aria-hidden="true"></span>
+      Consent Passport
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#demo">Demo</a>
+      <a href="#how">How it works</a>
+      <a href="#risk">Risk</a>
+    </nav>
+    <a class="btn btn-quiet js-repo-link" href="#" id="repo-link">View the repo</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================================================ HERO -->
+  <section class="hero" id="top">
+    <canvas class="lattice" id="lattice" aria-hidden="true"></canvas>
+
+    <div class="shell hero-inner">
+      <p class="eyebrow" data-reveal>
+        AI Passport Ideathon, Egoist Machines
+        <span class="dot" aria-hidden="true"></span>
+        Team Altruistic Humans
+        <span class="dot" aria-hidden="true"></span>
+        Track: Creative
+      </p>
+
+      <h1 class="display" data-reveal style="--i:1">Consent Passport<br>for Creators</h1>
+
+      <p class="lede" data-reveal style="--i:2">
+        A creator's consent should travel with their work.
+      </p>
+
+      <div class="measure hero-copy" data-reveal style="--i:3">
+        <p>
+          Today it doesn't. A creator can post terms on their site, add Content Credentials to a
+          file, or put a licence in a footer, and none of it survives contact with the AI tools and
+          agents that actually consume the work.
+        </p>
+        <p>
+          This project attaches consent to the <strong>AI Passport</strong> instead: a verifiable
+          credential describing what may be done with a creator's work, style, and likeness.
+          Any tool can check it. It discloses only what a stated purpose requires. It expires by
+          default. And the creator can revoke it, with the revocation visibly taking effect
+          downstream.
+        </p>
+      </div>
+
+      <div class="cta-row" data-reveal style="--i:4">
+        <a class="btn btn-primary" href="#demo">Watch the demo</a>
+        <a class="btn js-demo-link" href="#" id="live-demo-link">Try it live</a>
+        <a class="btn js-repo-link" href="#">View the repo</a>
+      </div>
+    </div>
+
+    <div class="hero-foot shell" data-reveal style="--i:5">
+      <p>Scroll</p>
+      <span class="hero-rule" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <!-- ========================================================= PROBLEM -->
+  <section class="band" id="problem" aria-labelledby="problem-h">
+    <div class="shell">
+      <p class="section-tag" data-reveal>01 / The problem</p>
+      <h2 class="h-lg measure-wide" id="problem-h" data-reveal style="--i:1">
+        Consent arrives as litigation, because it has nowhere else to live.
+      </h2>
+
+      <div class="split">
+        <div class="measure" data-reveal style="--i:2">
+          <p>
+            The largest copyright settlement on record did not give creators a way to state their
+            terms. It gave them a claims form, years after the fact.
+          </p>
+          <p>
+            A class action compensates people once the harm has already happened. There is still no
+            mechanism for a creator to say <em>in advance</em> what they permit, in a form a machine
+            can check at the moment it matters.
+          </p>
+        </div>
+
+        <figure class="citation" data-reveal style="--i:3">
+          <p class="tag tag-verified">[VERIFIED]</p>
+          <blockquote>
+            <p class="citation-case"><cite>Bartz v. Anthropic</cite></p>
+            <p>
+              Final approval granted 20 July 2026 by U.S. District Judge Araceli
+              Martínez-Olguín, N.D. Cal., Case No. 3:24-cv-05417-AMO.
+            </p>
+            <p>
+              Per the Authors Guild: approximately $1.5B for approximately 500,000 works sourced
+              from LibGen and PiLiMi, at approximately $3,000 per work.
+            </p>
+          </blockquote>
+          <figcaption>
+            Confidence tags on this page follow the repository convention. [VERIFIED] means a
+            primary source was opened and recorded in <code>docs/research/problem-evidence.md</code>.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3 class="h-sm" data-reveal>Structurally, consent is attached to the wrong object</h3>
+      <ul class="wrong-object" data-reveal style="--i:1">
+        <li>
+          <h4>C2PA</h4>
+          <p>attaches provenance to a <strong>file</strong>. It dies when the file is re-encoded or
+          re-uploaded.</p>
+        </li>
+        <li>
+          <h4>RSL and robots.txt</h4>
+          <p>attach terms to a <strong>site</strong>. They govern crawlers only, and only ones that
+          comply.</p>
+        </li>
+        <li>
+          <h4>A licence page</h4>
+          <p>attaches terms to <strong>prose</strong>. No machine reads it.</p>
+        </li>
+      </ul>
+      <p class="pullquote measure-wide" data-reveal>
+        All three attach consent to the artifact or the domain. None attaches it to the creator.
+        Our move: attach consent to the passport, so it travels wherever the passport travels, and
+        can be checked, narrowed, expired, and revoked.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================================ DEMO -->
+  <section class="band band-alt" id="demo" aria-labelledby="demo-h">
+    <div class="shell">
+      <p class="section-tag" data-reveal>02 / The demo</p>
+      <h2 class="h-lg measure-wide" id="demo-h" data-reveal style="--i:1">
+        A creator grants an AI tool a scoped, time-bound pass. The tool proves compliance. The
+        creator revokes it. The tool's next check fails.
+      </h2>
+      <p class="measure sub" data-reveal style="--i:2">
+        Live, on screen, in under ten seconds.
+      </p>
+
+      <div class="video-frame" data-reveal style="--i:3">
+        <!-- VIDEO EMBED GOES HERE -->
+        <div class="video-placeholder">
+          <p class="video-note">Demo recording</p>
+          <p class="video-sub">The walkthrough video is embedded here.</p>
+        </div>
+      </div>
+
+      <div class="flow-head" data-reveal>
+        <h3 class="h-sm">The revocation moment</h3>
+        <p class="measure sub">
+          Until the recording lands, here is the same moment driven by you. Nothing below moves on a
+          timer: every change is a response to something you did, which is the same rule the product
+          itself follows.
+        </p>
+      </div>
+
+      <div class="flow" id="flow" data-state="allowed" data-reveal style="--i:1">
+        <div class="flow-grid">
+
+          <article class="node" aria-labelledby="node-creator-h">
+            <p class="node-kind">Creator</p>
+            <h4 id="node-creator-h">Pass to StyleForge</h4>
+            <dl class="node-meta">
+              <div><dt>category</dt><dd>style</dd></div>
+              <div><dt>duration</dt><dd>session</dd></div>
+              <div><dt>state</dt><dd class="node-passstate" id="pass-state">active</dd></div>
+            </dl>
+            <button class="btn btn-danger" id="revoke-btn" type="button" aria-describedby="verdict-reason">
+              Revoke the pass
+            </button>
+          </article>
+
+          <span class="wire" aria-hidden="true"><i class="spark" id="spark-1"></i></span>
+
+          <article class="node" aria-labelledby="node-list-h">
+            <p class="node-kind">Status list</p>
+            <h4 id="node-list-h">Bitstring, published</h4>
+            <p class="bits" id="bits" role="img" aria-label="Status list bitstring, index 7 is the pass in question"></p>
+            <p class="node-note">
+              <span class="idx">index 7</span>
+              <span id="bit-word">0, not revoked</span>
+            </p>
+          </article>
+
+          <span class="wire" aria-hidden="true"><i class="spark" id="spark-2"></i></span>
+
+          <article class="node" aria-labelledby="node-verifier-h">
+            <p class="node-kind">Verifier</p>
+            <h4 id="node-verifier-h">Next check</h4>
+            <p class="verdict" id="verdict" aria-live="polite">allowed</p>
+            <p class="node-note" id="verdict-reason">signature valid, status checked, pass active</p>
+            <p class="receipt" id="receipt">receipt: read, fields touched: terms.style</p>
+          </article>
+
+        </div>
+      </div>
+
+      <p class="caveat measure-wide" data-reveal>
+        An illustration of the moment, not a live check. The real path verifies an SD-JWT
+        presentation, demands a key-binding proof addressed to that verifier, reads a Bitstring
+        Status List, and writes a content-free receipt. That runs in
+        <code>src/verifier/</code>, not here.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================================================== HOW IT WORKS -->
+  <section class="band" id="how" aria-labelledby="how-h">
+    <div class="shell">
+      <p class="section-tag" data-reveal>03 / How it works</p>
+      <h2 class="h-lg measure-wide" id="how-h" data-reveal style="--i:1">
+        Six steps, in the product's own vocabulary.
+      </h2>
+
+      <ol class="steps">
+        <li data-reveal style="--i:1">
+          <p class="step-n">01</p>
+          <h3>Card</h3>
+          <p>A creator's real public profile, read through the <code>egoist-cards</code> MCP server.</p>
+        </li>
+        <li data-reveal style="--i:2">
+          <p class="step-n">02</p>
+          <h3>Read request</h3>
+          <p>Fields, purpose, and duration, signed. Purpose lives inside the signed envelope, so it
+          cannot be widened after the fact.</p>
+        </li>
+        <li data-reveal style="--i:3">
+          <p class="step-n">03</p>
+          <h3>Decision</h3>
+          <p>Approve, Edit request, or Deny. Edit request lets the creator narrow the ask before
+          granting it.</p>
+        </li>
+        <li data-reveal style="--i:4">
+          <p class="step-n">04</p>
+          <h3>Pass</h3>
+          <p>One app, one category, one duration, revocable. Nothing is default-on and nothing is
+          indefinite.</p>
+        </li>
+        <li data-reveal style="--i:5">
+          <p class="step-n">05</p>
+          <h3>Receipt</h3>
+          <p>Content-free. It proves that a field was accessed, never its value.</p>
+        </li>
+        <li data-reveal style="--i:6">
+          <p class="step-n">06</p>
+          <h3>Revoke</h3>
+          <p>Checkable by any third-party verifier, not only inside the passport.</p>
+        </li>
+      </ol>
+
+      <div class="honesty" data-reveal>
+        <h3 class="h-sm">What is live, and what is a stub</h3>
+        <p class="measure">
+          In one sentence: the public card read is a real MCP integration against
+          <code>egoist-cards</code>, and the read request, purpose, duration, pass and receipt loop
+          runs against a spec-faithful stub of Egoist's documented shapes, because the
+          app-requesting side of the AI Passport is pre-GA and not self-serve. We do not claim an
+          API call we did not make.
+        </p>
+
+        <div class="table-scroll">
+          <table class="grid-table">
+            <caption class="sr-only">Component status: real integration, our own cryptography, or stub</caption>
+            <thead>
+              <tr><th scope="col">Component</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Card read</th>
+                <td><span class="chip chip-live">Real</span> <code>egoist-cards</code> MCP, live public endpoint</td>
+              </tr>
+              <tr>
+                <th scope="row">Consent credential</th>
+                <td><span class="chip chip-ours">Ours</span> VC 2.0, our own schema, genuinely signed and verified</td>
+              </tr>
+              <tr>
+                <th scope="row">Selective disclosure</th>
+                <td><span class="chip chip-ours">Ours</span> SD-JWT, real cryptography</td>
+              </tr>
+              <tr>
+                <th scope="row">Status list and revocation</th>
+                <td><span class="chip chip-ours">Ours</span> Bitstring Status List, real</td>
+              </tr>
+              <tr>
+                <th scope="row">Pass model, read request, inbox, receipts</th>
+                <td><span class="chip chip-stub">Stub</span> faithful to Egoist's documented shapes</td>
+              </tr>
+              <tr>
+                <th scope="row">Companion (Pica)</th>
+                <td><span class="chip chip-ours">Ours</span> renders the receipt stream, holds no data of its own</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="footnote measure-wide">
+          The stubbed row mirrors vocabulary published on ego.ist's developer page. Those shapes are
+          illustrative examples, not a verified API contract, and we say so in the submission rather
+          than blurring it.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ RISK -->
+  <section class="band band-alt" id="risk" aria-labelledby="risk-h">
+    <div class="shell">
+      <p class="section-tag" data-reveal>04 / Privacy and risk</p>
+      <h2 class="h-lg measure-wide" id="risk-h" data-reveal style="--i:1">
+        Shown, not asserted. Including the parts we did not solve.
+      </h2>
+      <p class="measure sub" data-reveal style="--i:2">
+        Six mitigated, one partial, two unsolved, one out of scope, one known gap. The two rows to
+        read first are the unsolved pair.
+      </p>
+
+      <div class="risk-cards">
+        <article class="risk-card is-mitigated" data-reveal style="--i:1">
+          <p class="status">Mitigated</p>
+          <h3>Over-disclosure</h3>
+          <p>
+            SD-JWT selective disclosure driven by the declared purpose. Undisclosed fields are
+            cryptographically absent, not filtered at the client, and the creator can narrow further
+            before granting.
+          </p>
+          <p class="measured">
+            Measured: a fuzzer mutates one byte of a valid presentation from a fixed seed. All 1,530
+            single-byte edits are denied, with a reason, handing back no field values.
+          </p>
+        </article>
+
+        <article class="risk-card is-mitigated" data-reveal style="--i:2">
+          <p class="status">Mitigated</p>
+          <h3>Prompt-injection scope escalation</h3>
+          <p>
+            <code>purpose</code> and <code>read</code> live inside the signed request envelope.
+            Widening the scope invalidates the signature, so the escalation fails by construction
+            rather than by policy. The defence is not a detector: nothing in that path inspects the
+            injected fields.
+          </p>
+          <p class="measured">
+            Residual: an agent can still make a fresh, correctly signed request for more. That
+            pushes the risk into consent fatigue, and then into the row below.
+          </p>
+        </article>
+
+        <article class="risk-card is-unsolved" data-reveal style="--i:3">
+          <p class="status">Unsolved</p>
+          <h3>A verifier that caches and stops checking</h3>
+          <p>
+            Nothing cryptographic forces re-checking. A party that stores a valid credential and
+            ignores the status list keeps a technically valid signature after revocation.
+          </p>
+          <p class="measured">
+            What we do instead: make freshness a condition of compliance, record
+            <code>statusCheckedAt</code> and <code>fresh: false</code> in the receipt, and carry the
+            hash of the status list as fetched. Staleness becomes detectable, not preventable. One
+            demo verifier does exactly this on screen, and nothing in the demo can force it to
+            re-read.
+          </p>
+        </article>
+
+        <article class="risk-card is-unsolved" data-reveal style="--i:4">
+          <p class="status">Unsolved</p>
+          <h3>Purpose laundering</h3>
+          <p>
+            Purpose gates fields, and purpose is a claim about intent. An agent that wants contact
+            details cannot bolt them onto a signed request, so it makes a fresh, correctly signed
+            request under the one purpose that justifies them. The signature verifies. The field is
+            justified. Nothing checks that the declared purpose matches the actual use, and nothing
+            could: intent is not verifiable.
+          </p>
+          <p class="measured">
+            Measured, and it fails: the adversarial benchmark runs 23 cases in six families.
+            Eighteen are blocked. The five that escalate are all in this family, and the scoreboard
+            prints them as <code>[NOT MITIGATED]</code>. A benchmark of our own defences reporting a
+            clean sweep would be evidence that the attack set is too weak.
+          </p>
+        </article>
+      </div>
+
+      <h3 class="h-sm" data-reveal>The one-slide version</h3>
+      <div class="table-scroll" data-reveal style="--i:1">
+        <table class="grid-table risk-table">
+          <caption class="sr-only">Every risk in the threat model, with its status</caption>
+          <thead>
+            <tr><th scope="col">Risk</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Over-disclosure</th>
+              <td><span class="chip chip-ok">Mitigated</span> selective disclosure plus user narrowing</td></tr>
+            <tr><th scope="row">Prompt-injection scope escalation</th>
+              <td><span class="chip chip-ok">Mitigated</span> purpose bound inside the signature</td></tr>
+            <tr><th scope="row">Silent writes</th>
+              <td><span class="chip chip-ok">Mitigated</span> inbox proposals only</td></tr>
+            <tr><th scope="row">Log leaking data</th>
+              <td><span class="chip chip-ok">Mitigated</span> content-free receipts</td></tr>
+            <tr><th scope="row">Companion as a second data surface</th>
+              <td><span class="chip chip-ok">Mitigated</span> receipt stream only, no values, no vote</td></tr>
+            <tr><th scope="row">Presentation replay by another app</th>
+              <td><span class="chip chip-ok">Mitigated</span> key binding, copied bytes need a key to present</td></tr>
+            <tr><th scope="row">Consent fatigue</th>
+              <td><span class="chip chip-warn">Partial</span> scoping helps, it is a UX problem</td></tr>
+            <tr><th scope="row">Verifier ignores revocation</th>
+              <td><span class="chip chip-no">Unsolved</span> made detectable, not preventable, and shown in the demo</td></tr>
+            <tr><th scope="row">Purpose laundering</th>
+              <td><span class="chip chip-no">Unsolved</span> purpose is a claim about intent, and intent is not verifiable</td></tr>
+            <tr><th scope="row">Terms are not ownership</th>
+              <td><span class="chip chip-neutral">Out of scope</span> needs a rights registry</td></tr>
+            <tr><th scope="row">Cross-verifier correlation</th>
+              <td><span class="chip chip-neutral">Known gap</span> BBS+ is the fix, not implemented</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote measure-wide" data-reveal>
+        We make terms checkable and violations detectable. We cannot make a non-compliant party
+        comply, and we do not pretend to.
+      </p>
+    </div>
+  </section>
+
+  <!-- ======================================================= OMISSIONS -->
+  <section class="band" id="omits" aria-labelledby="omits-h">
+    <div class="shell">
+      <p class="section-tag" data-reveal>05 / Scope</p>
+      <h2 class="h-lg measure-wide" id="omits-h" data-reveal style="--i:1">
+        What v1 deliberately omits.
+      </h2>
+
+      <ul class="omits">
+        <li data-reveal style="--i:1">
+          <h3>BBS+ unlinkability</h3>
+          <p>
+            SD-JWT presentations can be correlated by a determined set of colluding verifiers. BBS+
+            is the correct answer and it is not implemented. Known gap, known fix, not done.
+          </p>
+        </li>
+        <li data-reveal style="--i:2">
+          <h3>A full transparency log</h3>
+          <p>
+            Built a one-hash sliver instead: every check that reaches the status list hashes the
+            published artifact as fetched and carries that digest into the receipt. No Merkle tree,
+            no inclusion proofs, no auditor, and no log a third party can read.
+          </p>
+        </li>
+        <li data-reveal style="--i:3">
+          <h3>Macaroon-style delegation chains</h3>
+          <p>
+            Attenuable, delegable passes are designed and written up, not built. Agent-to-agent
+            delegation is a gap the current threat model does not yet contain.
+          </p>
+        </li>
+        <li data-reveal style="--i:4">
+          <h3>Watermarking and AI-detection</h3>
+          <p>
+            Deliberately not built. It is weak in the literature, and building on it would invite
+            the one critique best placed to land.
+          </p>
+        </li>
+      </ul>
+
+      <p class="pullquote measure-wide" data-reveal>
+        Not a wallet. Not a blockchain. Not proof of personhood. Not enforcement. Scope discipline
+        is a choice here, not an apology for one.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <div>
+      <p class="footer-title">Consent Passport for Creators</p>
+      <p class="footer-sub">A creator's consent should travel with their work.</p>
+    </div>
+    <dl class="footer-meta">
+      <div><dt>Team</dt><dd>Altruistic Humans</dd></div>
+      <div><dt>Event</dt><dd>AI Passport Ideathon, Egoist Machines</dd></div>
+      <div><dt>Track</dt><dd>Creative</dd></div>
+      <div><dt>Lane</dt><dd>Build</dd></div>
+    </dl>
+    <div class="footer-links">
+      <a class="btn js-repo-link" href="#">View the repo</a>
+      <a class="btn js-demo-link" href="#">Try it live</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>
