@@ -73,7 +73,7 @@ Only one reads a profile.
 
 | Tool | Input schema | Returns |
 |---|---|---|
-| `read_public_profile` | `{username: string}` **required**, pattern `^[a-z0-9_]{4,20}$` | `{ok, ...}` JSON in a text content block |
+| `read_public_profile` | `{username: string}` **required**, pattern `^[a-z0-9_]{4,20}$` | `{ok, ...}` JSON in a text content block; see three-tier model below |
 | `get_design_guide` | `{}` (no parameters) | The full v2 card design schema, ~11KB |
 | `search_shapes` | `{query: string}` **required**; `source?: "gi"\|"lu"\|"geo"`; `limit?: int 1-50` | `{ok: true, shapes: [{id, name, tags}]}` |
 
@@ -106,10 +106,48 @@ callable but gated behind a human waitlist token, and it decorates a card rather
 passport data. Our creator card should be driven by `read_public_profile`; the design tools are at
 most a nice-to-have for rendering a demo card, and only if someone on the team holds a token.
 
-**[warning] `read_public_profile` success shape is still [UNVERIFIED].** Probed with a plausible
-handle and got `{"ok": false, "error": "we could not find a public profile for that username."}`,
-which confirms the tool is live and its error shape. Confirming the success shape needs one real
-published username. Do not guess the field names; publish a profile and read it.
+#### `read_public_profile` response model - three tiers
+
+Probed live 2026-08-11. Two tiers verified, the third constrained by them.
+
+**Tier 1 - malformed handle [VERIFIED].** A username failing the regex (`"ab"`) never reaches
+profile logic. The MCP layer rejects it:
+
+```jsonc
+// content is flagged isError: true
+"MCP error -32602: Input validation error: ... [
+  { "origin": "string", "code": "invalid_format", "format": "regex",
+    "pattern": "/^[a-z0-9_]{4,20}$/i", "path": ["username"], "message": "Invalid input" } ]"
+```
+
+This is a Zod issue array surfaced as a JSON-RPC `-32602`. It is a transport-level error, not a
+profile result.
+
+**Tier 2 - valid handle, no published profile [VERIFIED].** A well-formed username with no live
+profile (`junokade`, `erinmeryl`: both are homepage mockups, both 404 on the web and return this)
+is a **successful tool call** whose payload reports failure:
+
+```jsonc
+// no isError flag; this JSON is the content text
+{ "ok": false, "error": "we could not find a public profile for that username." }
+```
+
+**Tier 3 - success [INFERRED].** Not yet observed: it needs one real published handle, which we do
+not hold. But the shape is constrained, not guessed. `ok` is a discriminator and its `false` branch
+is verified, so success is `{ "ok": true, <profile fields> }` in the same content-text envelope.
+What stays genuinely unknown is only the **profile field names** - the product is "a better
+Linktree, share your interests and links", so roughly `{ handle, displayName?, bio?, links[],
+interests[] }`, but those keys are not committed to code from a marketing line.
+
+**Design consequence.** The client does not need the field names. Split the response:
+
+- **Envelope [VERIFIED]:** parse the content-text JSON, branch on `ok`. `ok: false` fails closed
+  with their error string; `isError` surfaces as a validation error.
+- **Payload [INFERRED]:** pass the parsed object through untouched. The creator view renders
+  whatever keys are present rather than hardcoding a schema.
+
+So no guessed field name enters `src/`. When a real handle is published, its profile renders as-is
+and the only change is promoting Tier 3 to `[VERIFIED]` with one assertion.
 
 ### [no] NOT AVAILABLE - stub to spec, and say so
 
