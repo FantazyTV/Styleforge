@@ -15,8 +15,17 @@ how you lose a room. Volunteering the limit is how you win one.
 **Mitigation:** SD-JWT selective disclosure driven by the declared purpose. Undisclosed fields are
 cryptographically absent, not filtered at the client. The **Edit request** path lets the creator
 narrow further before granting.
+**Measured:** `src/verifier/fuzz-check.ts` (in `npm test`) mutates one byte of a valid presentation
+400 times from a fixed seed and asserts every mutation is denied, with a reason, handing back no
+field values, without throwing and without hanging. It earned its place immediately: an exhaustive
+sweep found 82 positions, all inside the disclosure segments, where an edit still verified.
+`@sd-jwt/core` drops a disclosure whose digest matches nothing, so no tampered *value* ever reached
+the verifier - but it dropped it silently, and the verifier reported an altered field as merely
+withheld, which is a different claim to make to a creator. `checkAccess` now compares disclosures
+sent against fields accepted and refuses the difference (D-033). All 1,530 single-byte edits deny.
 **Residual:** the disclosure matrix is our policy judgement. A wrong mapping over-discloses
-correctly-signed data.
+correctly-signed data. The fuzzer mutates bytes, so it says nothing about a holder that
+legitimately signs the wrong subset.
 
 ### T-2 - Scope escalation via prompt injection
 *Poisoned content persuades an agent to request more than authorised.*
@@ -85,6 +94,10 @@ renders field names and never field values: it cannot leak what it cannot see. I
 verification and no code path from it reaches a verification result. It never celebrates an
 approval, because turning consent into a pleasing interaction is how T-5 gets worse rather than
 better.
+**Enforced:** `scripts/boundaries.mjs`, in `npm test`, asserts that every import in
+`src/companion/` is type-only and comes from `src/verifier/receipts.ts`. The claim that the
+companion has no second data path is now a failing test rather than a paragraph, and the day
+someone reaches for the session to make Pica smarter, the suite says no first.
 **Residual:** an ambient signal that is present constantly is a signal people stop seeing. The
 mitigation is that the companion moves only on real events, so movement stays rare enough to mean
 something. Design law in `companion.md`.

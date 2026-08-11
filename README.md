@@ -36,6 +36,9 @@ calm.
 - `architecture/threat-model.md` - how it fails, and what we did about it
 - `src/dojo/` - the adversarial benchmark, `npm run dojo`: 23 attacks in six families, five of
   which succeed, all five in the one family we cannot close
+- `npm test` - the loop end to end, plus two gates: every single-byte edit of a presentation is
+  refused, and the companion cannot import anything but the receipt type
+- `npm run bench` - the latency table in `docs/engineering/latency-and-optimisation.md`, reproduced
 
 ## Status
 
