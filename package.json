@@ -7,13 +7,16 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "npm run typecheck && node scripts/boundaries.mjs && node src/credentials/stack-check.mjs && node src/verifier/spine.ts && node src/verifier/session-check.ts && node src/verifier/fuzz-check.ts",
+    "test": "npm run typecheck && npm run typecheck:worker && node scripts/boundaries.mjs && node src/credentials/stack-check.mjs && node src/verifier/spine.ts && node src/verifier/session-check.ts && node src/verifier/fuzz-check.ts",
     "bench": "node src/bench.ts",
     "spine": "node src/verifier/spine.ts",
     "demo": "node src/verifier/server.ts",
     "demo:check": "node src/verifier/session-check.ts",
     "typecheck": "tsc --noEmit",
-    "dojo": "node src/dojo/run.ts"
+    "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json",
+    "dojo": "node src/dojo/run.ts",
+    "worker:dev": "wrangler dev",
+    "deploy": "node scripts/deploy.mjs"
   },
   "repository": {
     "type": "git",
@@ -33,7 +36,9 @@
     "jose": "^6.2.8"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260811.1",
     "@types/node": "^26.2.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.121.0"
   }
 }

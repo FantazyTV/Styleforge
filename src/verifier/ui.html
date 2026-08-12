@@ -49,6 +49,16 @@
     transition: transform 0.25s ease, opacity 0.25s ease;
   }
   #pica-carry, #pica-feather, #pica-mark { opacity: 0; }
+  /* One ring, two colors: it marks "something the creator should notice happened
+     to their terms without their hand on it", amber for a soft warning and red
+     for the harder one. Reused rather than duplicated so the vocabulary stays
+     small (architecture/companion.md design law 1: every state traces to a
+     receipt, and this ring is how the two receipt-driven states that carry the
+     argument - stale-check and revocation - actually read as different from
+     an ordinary "someone can read" idle pose). */
+  #pica-mark { stroke: var(--warn); }
+  [data-state="agitated"] #pica-mark, [data-state="braced"] #pica-mark { opacity: 1; }
+  [data-state="wings-closed"] #pica-mark { stroke: var(--no); opacity: 1; }
 
   [data-state="nesting"] #pica-bird { transform: translateY(5px); }
   [data-state="nesting"] #pica-tail { transform: rotate(-10deg); }
@@ -60,12 +70,14 @@
   [data-state="carrying"] #pica-carry { opacity: 1; }
   [data-state="feather-dropped"] #pica-bird { transform: translateY(3px); }
   [data-state="feather-dropped"] #pica-feather { opacity: 1; }
-  [data-state="wings-closed"] #pica-bird { transform: translateY(2px); }
-  [data-state="wings-closed"] #pica-wing { transform: scale(0.8) translate(2px, 1px); }
-  [data-state="wings-closed"] #pica-tail { transform: rotate(12deg); }
+  /* The state the demo is built around (D-008). A wing at 80% scale reads as
+     "roughly the same bird"; a wing folded flat against the body reads as
+     "closed", which is the one word the state is named for. */
+  [data-state="wings-closed"] #pica-bird { transform: translateY(4px); }
+  [data-state="wings-closed"] #pica-wing { transform: scaleY(0.3) scaleX(0.8) translate(2px, 4px); }
+  [data-state="wings-closed"] #pica-tail { transform: rotate(20deg); }
   [data-state="agitated"] #pica-bird { transform: translateY(-2px); }
   [data-state="agitated"] #pica-wing { transform: rotate(-28deg) translateY(-2px); }
-  [data-state="agitated"] #pica-mark { opacity: 1; }
   [data-state="braced"] #pica-bird { transform: translateY(4px) scaleY(0.9); }
   [data-state="braced"] #pica-wing { transform: rotate(18deg); }
   [data-state="braced"] #pica-head { transform: translate(-2px, 2px); }
@@ -143,8 +155,8 @@
   <!-- Pica. Reads the same receipt stream as everything below and holds no data of its
        own. If it can show something the receipt log cannot, that is a bug. -->
   <div class="pica" id="pica" data-state="nesting">
-    <svg viewBox="0 0 74 56" width="64" height="48" role="img" aria-label="Pica, the consent companion">
-      <circle id="pica-mark" cx="36" cy="30" r="26" fill="none" stroke="var(--warn)" stroke-width="2"
+    <svg viewBox="0 0 74 56" width="82" height="62" role="img" aria-label="Pica, the consent companion">
+      <circle id="pica-mark" cx="36" cy="30" r="26" fill="none" stroke-width="2.5"
               stroke-dasharray="5 4"></circle>
       <g id="pica-bird">
         <path id="pica-tail" d="M23 33 L2 50 L11 28 Z" fill="var(--ink)"></path>

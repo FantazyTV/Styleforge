@@ -3,6 +3,10 @@
 **AI Passport Ideathon - Egoist Machines**
 Team: Altruistic Humans · Track: Creative · Lane: Build
 
+**Live:** [passport.ahmedxsaad.me](https://passport.ahmedxsaad.me) - the pitch, and a
+[working demo](https://passport.ahmedxsaad.me/demo) of the loop below, deployed to Cloudflare
+Workers (one Durable Object per visitor, so two people trying it at once do not share a session).
+
 ---
 
 A creator's consent should travel with their work.
@@ -16,6 +20,20 @@ verifiable credential describing what may be done with a creator's work, style, 
 which a requesting app can check, which discloses only the fields relevant to the stated purpose,
 which expires, and which the creator can **revoke** - with the revocation visibly taking effect
 downstream.
+
+## Try it
+
+- **Live, no install:** [passport.ahmedxsaad.me/demo](https://passport.ahmedxsaad.me/demo)
+- **Locally, from a clean clone:**
+
+  ```bash
+  npm install
+  npm test        # the whole loop, plus the fail-closed and boundary gates
+  npm run demo    # both screens at localhost:4173
+  ```
+
+  Node 20+ (types are stripped natively, no build step). `npm run dojo` runs the adversarial
+  benchmark; `npm run bench` reproduces the latency table.
 
 ## The demo, in one line
 
