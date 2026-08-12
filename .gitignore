@@ -219,3 +219,7 @@ __marimo__/
 
 # Node
 node_modules/
+
+# Claude Code project instructions (local working docs, not tracked)
+CLAUDE.md
+**/CLAUDE.md
