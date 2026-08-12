@@ -133,7 +133,7 @@ qualify.
 
 *Note: the event is listed as invite-only with 82 participants, run under the org name
 "egoist machines @ cambridge university." We did not receive an invitation but the submission form
-is reachable, which on Devpost normally indicates acceptance. See `docs/comms/outreach-log.md`.*
+is reachable, which on Devpost normally indicates acceptance.*
 
 ---
 

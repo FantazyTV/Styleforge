@@ -1,5 +1,5 @@
 /**
- * The latency figures in docs/engineering/latency-and-optimisation.md, reproduced.
+ * The latency figures this project cites, reproduced directly rather than asserted.
  *
  * A performance claim in a deck that no script reproduces is exactly the kind of
  * unsourced figure this project argues against, so the numbers in that document are

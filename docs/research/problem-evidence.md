@@ -103,8 +103,8 @@ the Unseen Risk for Business"*:
 
 Deepfake-driven fraud and Sybil attacks are the backdrop to the proof-of-personhood surge.
 
-**Use:** background only. Strong problem, most conceptually crowded track - see
-`docs/plan/strategy-report.md` for why we're not entering it.
+**Use:** background only. Strong problem, but the most conceptually crowded track, so we are not
+entering it.
 
 ---
 

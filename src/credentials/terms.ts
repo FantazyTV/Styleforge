@@ -132,8 +132,8 @@ export const ANSWERABLE_TERMS = ['training', 'likeness', 'voice'] as const;
  * Derived at issue time and signed alongside the objects they summarise, which is what
  * makes them disclosable on their own. This is **not** predicate disclosure and must
  * never be described as one: the verifier learns a fact the creator handed it, not a
- * fact it proved anything about. The real version stays in
- * `docs/ideas/predicate-disclosure.md`.
+ * fact it proved anything about. Genuine predicate disclosure, proving a fact without
+ * revealing the value behind it, is not implemented here.
  */
 export type Permits = Record<(typeof ANSWERABLE_TERMS)[number], boolean>;
 

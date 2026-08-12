@@ -73,8 +73,7 @@ is "Email the hackathon manager."
   both is a memo.
 
 **[INFERRED]** Therefore a genuinely working, cryptographically rigorous build in **Creative** is
-differentiated on two axes at once: lane and track. That is the core of the strategy - see
-`docs/plan/strategy-report.md`.
+differentiated on two axes at once: lane and track.
 
 ## Caveats
 

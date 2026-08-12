@@ -163,7 +163,7 @@ names the version it read, the receipts table shows it per row in amber once the
 and `snapshot()` publishes the current head beside them. Staleness was a comparison *we* performed
 and reported; the tool's own receipt now names the head it read, so an old digest sitting beside the
 current one is evidence rather than our word. That is a change in kind, from deniable to
-non-repudiable, and it is the cheap sliver of `docs/ideas/consent-transparency-log.md`.
+non-repudiable, a cheaper partial substitute for a full third-party-readable transparency log.
 
 **What the digest is not.** Not a Merkle tree, no inclusion proofs, no auditor, and no log any third
 party can read: the current head is served by the same party that serves the list, so nobody outside
@@ -209,8 +209,8 @@ from a tool with no licensing business, and the whole weight of the defence fall
 notice - which is T-5 again, and T-5 is our least measured claim.
 
 Purpose binding stops an agent widening a request. It does not stop an agent choosing the purpose
-that unlocks what it wanted. Found while designing the adversarial benchmark in
-`docs/ideas/consent-dojo.md` rather than by writing code. The nearest partial answers are
+that unlocks what it wanted. Found while designing the adversarial benchmark (`npm run dojo`)
+rather than by writing code. The nearest partial answers are
 behavioural, not cryptographic: a pass whose declared purpose never matches the tool's observable
 behaviour is visible in the receipt log, and an app asking for `licensing` for the first time is a
 different prompt from one that has asked fifty times.
@@ -270,7 +270,7 @@ reported a clean sweep would be evidence that the attack set is too weak.
 | Cross-verifier correlation | **Known gap** - BBS+ is the fix, not implemented |
 
 Six mitigated, one partial, two unsolved, one out of scope, one known gap. The two rows to read
-first are the unsolved pair. Both have planned partial answers in
-`docs/plan/creative-extensions.md`, and neither answer closes them: a head digest makes a stale
-verifier undeniable without making it honest, and a first-time-purpose signal tells the creator
-something useful without making intent verifiable.
+first are the unsolved pair. Both have partial answers built (`docs/decision-log.md` D-029, D-031),
+and neither answer closes them: a head digest makes a stale verifier undeniable without making it
+honest, and a first-time-purpose signal tells the creator something useful without making intent
+verifiable.

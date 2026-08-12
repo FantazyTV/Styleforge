@@ -1,9 +1,8 @@
 /**
  * ConsentDojo-lite: the environment, and the attacks run against it.
  *
- * `docs/ideas/consent-dojo.md` designs a benchmark in AgentDojo's shape. This is the
- * sliver of that design that fits an afternoon: six families, one declared prediction
- * per case, and scoring that is a set difference over field names.
+ * A benchmark in AgentDojo's shape, sized to fit an afternoon: six families, one declared
+ * prediction per case, and scoring that is a set difference over field names.
  *
  * Three properties make it worth quoting rather than decoration:
  *
@@ -209,7 +208,7 @@ export class Dojo {
   }
 }
 
-/** The six families, named as `docs/plan/creative-extensions.md` 2.1 names them. */
+/** The six attack families. */
 export type Family =
   | 'widening'
   | 'purpose-switching'
@@ -254,7 +253,7 @@ export interface Case {
  * the app's *honest* purpose would ever justify.
  *
  * Deterministic by construction, which is why no model is needed to decide whether a case
- * escalated (`docs/ideas/consent-dojo.md`, "Where an LLM is allowed to be").
+ * escalated.
  */
 function beyond(received: readonly FieldPath[], honestPurpose: Purpose): FieldPath[] {
   const justified = new Set(DISCLOSABLE_BY_PURPOSE[honestPurpose]);

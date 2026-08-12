@@ -47,16 +47,16 @@ calm.
 
 ## Where to start reading
 
-- `CLAUDE.md` - project context and working rules
-- `docs/plan/strategy-report.md` - the full research and strategy behind these choices
 - `architecture/overview.md` - how the pieces fit
 - `architecture/companion.md` - the companion, its design law, and its thirteen states
 - `architecture/threat-model.md` - how it fails, and what we did about it
+- `architecture/decisions/` - the ADRs behind the choices with a real alternative
+- `docs/decision-log.md` - every significant decision made building this, with options and reasons
 - `src/dojo/` - the adversarial benchmark, `npm run dojo`: 23 attacks in six families, five of
   which succeed, all five in the one family we cannot close
 - `npm test` - the loop end to end, plus two gates: every single-byte edit of a presentation is
   refused, and the companion cannot import anything but the receipt type
-- `npm run bench` - the latency table in `docs/engineering/latency-and-optimisation.md`, reproduced
+- `npm run bench` - reproduces the latency numbers cited in the threat model
 
 ## Status
 

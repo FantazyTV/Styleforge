@@ -61,7 +61,7 @@ likeness. Signed at issue; fields individually disclosable via SD-JWT.
   time and signed alongside them. A training-eligibility check gets `permits.training` and never
   `terms.training`, whose `exceptions` list names the parties the creator has already licensed. It
   is **not** a predicate proof and must never be called one: the verifier learns a fact it was
-  handed, not one it verified anything about (`docs/ideas/predicate-disclosure.md`). Only
+  handed, not one it verified anything about. Only
   `training`, `likeness` and `voice` have answer leaves; style transfer needs to know whether
   attribution is required and quotation needs the proportion, so neither is answerable alone.
 - `contact` exists specifically to be *withheld* in most flows - a visible demonstration of
