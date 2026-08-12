@@ -9,8 +9,7 @@
  *
  * Every decision still belongs to `Session` and the modules under it. This file
  * parses a request, routes it to a visitor's object, and rebroadcasts a
- * snapshot - exactly what `server.ts` does, just addressed differently
- * (root CLAUDE.md, code rule 4).
+ * snapshot - exactly what `server.ts` does, just addressed differently.
  */
 import { DurableObject } from 'cloudflare:workers';
 import uiHtml from './ui.html';
@@ -73,7 +72,7 @@ export class DemoSession extends DurableObject<Env> {
         await action(session, body);
       } catch (error) {
         // Say why. A blank error on the consent screen is the one thing worse
-        // than a refusal (src/verifier/CLAUDE.md, rule 6).
+        // than a refusal.
         return Response.json({ error: (error as Error).message }, { status: 400 });
       }
       await this.broadcast();

@@ -4,7 +4,7 @@
  * Transport only. Every decision belongs to `Session` and the modules under it; this
  * file parses a request, calls one method, and rebroadcasts the snapshot. Node's own
  * http server plus SSE, so a clean checkout runs with one `npm install` and no build
- * step (src/CLAUDE.md, rules 4 and 5).
+ * step.
  *
  * Run with `npm run demo`.
  */
@@ -55,7 +55,7 @@ const server = createServer(async (request, response) => {
       await action(await readJson(request));
     } catch (error) {
       // Say why. A blank error on the consent screen is the one thing worse than a
-      // refusal (src/verifier/CLAUDE.md, rule 6).
+      // refusal.
       response.writeHead(400, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ error: (error as Error).message }));
       return;

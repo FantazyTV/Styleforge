@@ -3,8 +3,8 @@
  * between the two.
  *
  * `architecture/data-model.md` holds the field-level disclosure matrix; this module
- * is the only place it exists in code (src/credentials/CLAUDE.md, rule 3). If the
- * matrix and this file disagree, one of them is a bug.
+ * is the only place it exists in code. If the matrix and this file disagree, one of
+ * them is a bug.
  */
 
 /**

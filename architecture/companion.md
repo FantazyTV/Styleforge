@@ -19,7 +19,7 @@ one line if something better lands.
    a monitoring one.
 3. **The companion reports, it never decides.** It renders state derived from receipts. It has no
    vote in whether a pass is valid, and no code path from the companion reaches a verification
-   result. Root CLAUDE.md, code rule 4.
+   result.
 4. **Silence is a state, not an absence.** "Nobody holds access right now" is information and gets
    its own posture, distinct from "we cannot tell".
 

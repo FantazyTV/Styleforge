@@ -5,7 +5,7 @@
  * This module holds state and calls the spine. It decides nothing on its own: every
  * allow/deny answer comes from `checkAccess`, every disclosure from the passport, every
  * revocation from the status-list bit. The server layer above it only serialises what
- * is here (root CLAUDE.md, code rule 4).
+ * is here.
  *
  * In memory on purpose. The authoritative revocation signal is the published status
  * list, not this object, so restarting the demo loses history and never loses safety.
@@ -294,7 +294,7 @@ export class Session {
 
   // Fields are declared and assigned rather than written as constructor parameter
   // properties: node runs this TypeScript by stripping types, and parameter properties
-  // are the one syntax that needs a compiler (src/CLAUDE.md, rule 5).
+  // are the one syntax that needs a compiler.
   private constructor(
     passport: Passport,
     statusList: StatusList,
@@ -723,7 +723,7 @@ export class Session {
     return holder.checkedAt === undefined || holder.checkedAt < this.publishedAt;
   }
 
-  /** Field names, never values (root CLAUDE.md, code rule 6). `emitReceipt` enforces it. */
+  /** Field names, never values. `emitReceipt` enforces it. */
   private receipt(
     type: Receipt['type'],
     pass: Pass,

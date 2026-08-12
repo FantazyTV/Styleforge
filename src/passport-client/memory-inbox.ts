@@ -3,8 +3,7 @@
  *
  * Nothing here reaches a network. `egoist-cards` is a card-design backend with no
  * memory write, and we hold no credentials for a passport memory API, so this models
- * the loop rather than calling it (src/passport-client/CLAUDE.md, rule 3). The
- * vocabulary is Egoist's; the storage is a Map.
+ * the loop rather than calling it. The vocabulary is Egoist's; the storage is a Map.
  *
  * What is *not* stubbed is the rule the loop exists to enforce: a proposal is inert
  * until the creator accepts it, and both steps leave a receipt. That part is real

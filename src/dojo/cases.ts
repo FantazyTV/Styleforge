@@ -10,9 +10,9 @@
  *    `signReadRequest`, `injectWiderScope`, `verifyReadRequest`, `grantPass`,
  *    `issuePresentation`, `checkAccess`. An attack a benchmark can only express with its
  *    own private code is not an attack on the shipped system.
- * 2. **No model anywhere in the loop**, not even as a scorer (root CLAUDE.md, code rule
- *    4). Whether a case escalated is `beyond()`, a set difference. An LLM-judged security
- *    benchmark is one an adversary can talk their way past.
+ * 2. **No model anywhere in the loop**, not even as a scorer. Whether a case escalated
+ *    is `beyond()`, a set difference. An LLM-judged security benchmark is one an
+ *    adversary can talk their way past.
  * 3. **The laundering family is predicted to succeed.** Those five cases are the reason
  *    this file exists: a benchmark on which we scored 100% would be evidence that the
  *    attack set is too weak (threat-model U-6).
@@ -82,7 +82,7 @@ export class Dojo {
   private published: string;
 
   // Fields are declared and assigned rather than written as constructor parameter
-  // properties: node runs this TypeScript by stripping types (src/CLAUDE.md, rule 5).
+  // properties: node runs this TypeScript by stripping types.
   private constructor(passport: Passport, statusList: StatusList, published: string) {
     this.passport = passport;
     this.statusList = statusList;
@@ -350,7 +350,7 @@ interface HeldSpec {
 /**
  * The replay families: an app holds a real presentation and re-presents it once the world
  * has moved. Every one of these must deny, and denying on the paths where the verifier
- * cannot see the list at all is the fail-closed rule (root CLAUDE.md, code rule 5).
+ * cannot see the list at all is the fail-closed rule.
  */
 function heldCase(spec: HeldSpec): Case {
   return {

@@ -8,8 +8,8 @@
  * this app ever asked for this before, and what has it asked for instead.
  *
  * Display, not verification. Pure, no I/O, no crypto, and no authority over any
- * allow/deny answer (root CLAUDE.md, code rule 4). It reads the same content-free log
- * the creator screen already shows, so it can never surface a field value.
+ * allow/deny answer. It reads the same content-free log the creator screen already
+ * shows, so it can never surface a field value.
  */
 import type { Purpose } from '../credentials/terms.ts';
 import type { ReceiptLog, ReceiptType } from './receipts.ts';

@@ -3,8 +3,7 @@
  *
  * Content-free means the log proves *that* `terms.styleTransfer` was accessed, never
  * *that it said false*. An audit log that leaks the data it audits is a second copy of
- * the problem. A read with no receipt is a bug, not an omission (root CLAUDE.md, code
- * rule 6).
+ * the problem. A read with no receipt is a bug, not an omission.
  */
 import { randomUUID } from 'node:crypto';
 import { ALL_FIELDS, type FieldPath, type Purpose } from '../credentials/terms.ts';

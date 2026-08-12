@@ -268,7 +268,7 @@
 
 <script type="module">
 // Plain language for every field path. The screen is read by a creator, not a protocol
-// engineer (src/verifier/CLAUDE.md, rule 5).
+// engineer.
 const FIELD_NAMES = {
   'terms.training': 'Training on my work',
   'terms.styleTransfer': 'Style transfer',
@@ -468,7 +468,7 @@ function drawPasses(passes) {
 /**
  * The verifier's view: the answer, what it received, and what it did not. The withheld
  * lines are the point. An empty space says nothing; a field marked withheld makes the
- * data-minimisation argument visible (src/verifier/CLAUDE.md, rule 3).
+ * data-minimisation argument visible.
  */
 function drawVerifier(views, statusHead) {
   const box = document.getElementById('verifier');

@@ -2,8 +2,8 @@
  * Bitstring Status List v1.0: the revocation surface.
  *
  * The whole point is that revocation is checkable by a third party rather than only
- * inside the passport (architecture/CLAUDE.md, design principle 4). The creator flips
- * a bit and republishes; any verifier holding the credential can read that bit without
+ * inside the passport. The creator flips a bit and republishes; any verifier holding
+ * the credential can read that bit without
  * asking us anything.
  *
  * One index per pass, so revoking one app's access does not revoke another's.
@@ -94,7 +94,7 @@ export function headDigest(publishedJws: string): string {
 /**
  * Read one bit out of a published list. Throws if the list does not verify, does not
  * cover the index, or is not the list the credential named: the caller is expected to
- * turn any throw into a denial (root CLAUDE.md, code rule 5).
+ * turn any throw into a denial.
  *
  * @returns true when the entry is revoked.
  */

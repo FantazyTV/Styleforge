@@ -3,8 +3,7 @@
  *
  * The companion reports, it never decides (architecture/companion.md, design law 3).
  * Its only inputs are receipts and two counts the creator screen already shows, so
- * there is no second data path and no import from here reaches a verification result
- * (root CLAUDE.md, code rule 4).
+ * there is no second data path and no import from here reaches a verification result.
  *
  * There are no timers. A state persists until another receipt lands, because the
  * companion is showing the last thing that actually happened rather than a mood.
@@ -57,7 +56,7 @@ export interface CompanionInput {
    * True when one of those pending requests is an app asking, for the first time, under
    * a purpose that would unlock the creator's contact details. Already a boolean when it
    * arrives: the caller reduces the shape, so no field path or purpose crosses into this
-   * module (`src/companion/CLAUDE.md`, rules 1 and 4).
+   * module.
    */
   unfamiliarAsk?: boolean;
 }
@@ -116,8 +115,7 @@ const COPY: Record<CompanionState, { posture: string; tells: string }> = {
 export function companionState(input: CompanionInput): CompanionView {
   // A pending request outranks anything that already finished, and an unfamiliar ask
   // outranks an ordinary one: it is the same obligation with a reason to look twice. The
-  // companion still only reports. Nothing here narrows, denies or delays the request
-  // (`src/companion/CLAUDE.md`, rule 5).
+  // companion still only reports. Nothing here narrows, denies or delays the request.
   if (input.pendingRequests > 0) return view(input.unfamiliarAsk ? 'head-tilted' : 'holding-out');
 
   const latest = input.receipts[0];

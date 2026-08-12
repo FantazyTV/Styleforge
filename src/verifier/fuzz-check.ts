@@ -4,7 +4,7 @@
  * `spine.ts` proves the honest path works and that four named attacks are refused. This
  * proves the unnamed ones are too: a presentation the app tampered with, in a place
  * nobody thought to name, still has to produce a denial with a reason rather than an
- * exception, a hang, or an allow (root CLAUDE.md, code rule 5).
+ * exception, a hang, or an allow.
  *
  * The mutations are single-character substitutions only. Deleting a disclosure is not an
  * attack: it produces a shorter, honest presentation that discloses less, and the verifier

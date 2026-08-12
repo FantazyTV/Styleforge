@@ -82,8 +82,8 @@ export async function createCredentialVerifier(
  *
  * The issued credential always carries digests for *all* disclosable leaves, and the
  * presentation reveals a subset of them. The undisclosed leaves are therefore
- * cryptographically absent from the wire rather than filtered afterwards (root
- * CLAUDE.md, code rule 7), while the leftover digests remain visible so a verifier
+ * cryptographically absent from the wire rather than filtered afterwards, while the
+ * leftover digests remain visible so a verifier
  * can prove to itself that fields were withheld.
  *
  * The result is not yet presentable. It carries the app's key in `cnf` and no proof

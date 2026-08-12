@@ -3,8 +3,7 @@
  *
  * It is deterministic and it fails closed: an unverifiable signature, an unreachable
  * status list, an expired credential or a flipped revocation bit all produce a denial
- * with a reason (root CLAUDE.md, code rules 4 and 5). No path returns "allowed"
- * because something was merely absent.
+ * with a reason. No path returns "allowed" because something was merely absent.
  */
 import type { JWK } from 'jose';
 import { createCredentialVerifier } from '../credentials/passport.ts';

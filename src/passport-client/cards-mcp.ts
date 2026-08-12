@@ -2,8 +2,8 @@
  * The one real integration: the `egoist-cards` MCP server.
  *
  * This file holds live calls only. The memory loop (read request, pass, suggest,
- * inbox, receipt) is modelled, not called, and lives elsewhere (src/passport-client
- * CLAUDE.md, rule 3). Nothing here pretends to reach a passport data API, because
+ * inbox, receipt) is modelled, not called, and lives elsewhere. Nothing here
+ * pretends to reach a passport data API, because
  * `egoist-cards` is the waitlist card design backend and only one of its six tools
  * reads a profile at all.
  *
