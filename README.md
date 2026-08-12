@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/thumbnail.png" alt="Consent Passport for Creators: a creator's consent should travel with their work, and when they revoke it, every tool checking finds out in seconds. A bitstring status list panel shows one bit flipped to 1, revoked." width="100%">
+</p>
+
 # Consent Passport for Creators
 
 **AI Passport Ideathon - Egoist Machines**
@@ -39,6 +43,11 @@ downstream.
 
 A creator grants an AI tool a scoped, time-bound pass; the tool proves compliance; the creator
 revokes it; the tool's next check fails - live, on screen, in under ten seconds.
+
+<p align="center">
+  <img src="media/screenshot-revocation.png" alt="The revocation moment: the creator's passes list shows StyleForge revoked, and StyleForge's verifier card flips live to REFUSED, access revoked by the creator, while Talent Agency's separate pass stays allowed but is marked has not re-checked." width="100%">
+</p>
+<p align="center"><sub>The moment the whole submission is built around: one revocation, two independent verifier cards, no reload.</sub></p>
 
 A companion called Pica sits beside the receipt log and moves only when something actually
 happened: a read, a proposal, a revocation, a verifier that acted without re-checking. It never
