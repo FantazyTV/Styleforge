@@ -402,6 +402,32 @@
         </article>
       </div>
 
+      <div class="trap" data-reveal>
+        <h3 class="h-sm" style="margin-top:0">Try not to fall for it</h3>
+        <p class="measure sub">
+          Purpose laundering is easier to feel than to explain. Play the creator for three requests
+          from the same app. Nothing here is scripted to trick you - it is the same decision the
+          real system puts in front of a creator, run by you instead of by <code>npm run dojo</code>.
+        </p>
+
+        <div class="trap-panel" id="trap-panel">
+          <div class="trap-history" id="trap-history" aria-label="What this app has asked before"></div>
+
+          <div class="trap-ask">
+            <p class="node-kind">StudyBot asks</p>
+            <p class="trap-purpose" id="trap-purpose-text">Check whether this work may be used for style transfer</p>
+            <p class="trap-fields" id="trap-fields-text">reads: terms.styleTransfer, attribution</p>
+          </div>
+
+          <div class="trap-actions row" id="trap-actions">
+            <button class="btn btn-primary" id="trap-approve" type="button">Approve</button>
+            <button class="btn" id="trap-deny" type="button">Deny</button>
+          </div>
+
+          <div class="trap-reveal" id="trap-reveal" hidden></div>
+        </div>
+      </div>
+
       <h3 class="h-sm" data-reveal>The one-slide version</h3>
       <div class="table-scroll" data-reveal style="--i:1">
         <table class="grid-table risk-table">

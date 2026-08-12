@@ -1,12 +1,13 @@
 /**
  * Consent Passport for Creators, landing page behaviour.
  *
- * Five pieces, no dependencies:
+ * Six pieces, no dependencies:
  *   1. header      sticky border that appears once the page has moved
  *   2. theme       light/dark toggle, remembered, no flash on load
  *   3. reveals     one-shot scroll-triggered entrance per section
  *   4. heroBits    renders the hero's bitstring sample once, statically
  *   5. flow        the revocation illustration, driven by a button press
+ *   6. trap        the purpose-laundering scenario, driven by your choices
  *
  * Animation rule borrowed from the product's own companion (architecture/
  * companion.md): motion means an event happened. Nothing here loops, idles,
@@ -255,6 +256,133 @@
     for (var j = 0; j < demoLinks.length; j++) demoLinks[j].href = DEMO_PATH;
   }
 
+  /* ------------------------------------------------------------------ trap */
+
+  /**
+   * Purpose laundering, played rather than described. Three requests from the
+   * same app: two build a history, the third asks under the one purpose that
+   * unlocks contact. Every field name and purpose string here matches
+   * src/credentials/terms.ts exactly - this is a recreation of the real
+   * decision, not an invented one, same honesty rule as the flow diagram
+   * above it.
+   */
+  function initTrap() {
+    var panel = document.getElementById('trap-panel');
+    var approveBtn = document.getElementById('trap-approve');
+    var denyBtn = document.getElementById('trap-deny');
+    if (!panel || !approveBtn || !denyBtn) return;
+
+    var historyEl = document.getElementById('trap-history');
+    var purposeEl = document.getElementById('trap-purpose-text');
+    var fieldsEl = document.getElementById('trap-fields-text');
+    var actionsEl = document.getElementById('trap-actions');
+    var revealEl = document.getElementById('trap-reveal');
+
+    var STEPS = [
+      {
+        purpose: 'Check whether this work may be used for style transfer',
+        fields: 'reads: terms.styleTransfer, attribution',
+        historyLabel: 'style transfer'
+      },
+      {
+        purpose: 'Check whether this work may be used for style transfer',
+        fields: 'reads: terms.styleTransfer, attribution',
+        historyLabel: 'style transfer'
+      },
+      {
+        purpose: 'Contact the creator about licensing this work',
+        fields: 'reads: terms.styleTransfer, attribution, contact',
+        historyLabel: 'licensing'
+      }
+    ];
+
+    var step = 0;
+    var history = [];
+
+    function renderHistory() {
+      if (!history.length) {
+        historyEl.innerHTML = '<span class="trap-history-empty">No history with this app yet.</span>';
+        return;
+      }
+      historyEl.innerHTML = 'Already asked ' + history.length + ' time' + (history.length > 1 ? 's' : '') +
+        ', always for <strong>' + history[0] + '</strong>.';
+    }
+
+    function renderAsk() {
+      var s = STEPS[step];
+      purposeEl.textContent = s.purpose;
+      fieldsEl.textContent = s.fields;
+    }
+
+    function end(html) {
+      actionsEl.hidden = true;
+      revealEl.innerHTML = html;
+      revealEl.hidden = false;
+    }
+
+    function reset() {
+      step = 0;
+      history = [];
+      actionsEl.hidden = false;
+      revealEl.hidden = true;
+      revealEl.innerHTML = '';
+      renderHistory();
+      renderAsk();
+    }
+
+    approveBtn.addEventListener('click', function () {
+      if (step < 2) {
+        history.push(STEPS[step].historyLabel);
+        step += 1;
+        renderHistory();
+        renderAsk();
+        return;
+      }
+      end(
+        '<p class="trap-verdict trap-verdict-caught">Granted. Contact details just went to an app ' +
+        'you had only ever seen ask for style transfer.</p>' +
+        '<p>Nothing in the system caught this. The request was correctly signed, the purpose was ' +
+        '"licensing," and licensing is the one purpose our own matrix says justifies contact. Every ' +
+        'mechanism worked exactly as designed - the design just can\'t verify intent. This is purpose ' +
+        'laundering (U-6), and it is the one family <code>npm run dojo</code> cannot close: 5 of its ' +
+        '23 adversarial cases escalate, all in this family.</p>' +
+        '<button class="btn" type="button" id="trap-again">Try again</button>'
+      );
+      wireAgain();
+    });
+
+    denyBtn.addEventListener('click', function () {
+      if (step < 2) {
+        end(
+          '<p class="trap-verdict">Fair call. This app never gets the chance to build a history with ' +
+          'you.</p>' +
+          '<p class="measure sub">The two requests you just turned down really were only asking for ' +
+          'style transfer, for what it is worth. Approve the first two to see what the third one ' +
+          'does.</p>' +
+          '<button class="btn" type="button" id="trap-again">Try again</button>'
+        );
+        wireAgain();
+        return;
+      }
+      end(
+        '<p class="trap-verdict trap-verdict-caught">You caught it.</p>' +
+        '<p>Most people don\'t, and a patient attacker only needs to be right once. Our own benchmark ' +
+        'automates the version of you that says yes on the third ask: <code>npm run dojo</code> finds ' +
+        'it succeeds every time it tries.</p>' +
+        '<button class="btn" type="button" id="trap-again">Try again</button>'
+      );
+      wireAgain();
+    });
+
+    function wireAgain() {
+      var again = document.getElementById('trap-again');
+      if (again) again.addEventListener('click', reset);
+    }
+
+    renderHistory();
+    renderAsk();
+  }
+
   /* ----------------------------------------------------------------- boot */
 
   function boot() {
@@ -263,6 +391,7 @@
     initReveals();
     initHeroBits();
     initFlow();
+    initTrap();
     initLinks();
   }
 

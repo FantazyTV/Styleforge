@@ -835,6 +835,49 @@ a { color: inherit; }
 
 .risk-table tbody th { max-width: 22rem; }
 
+/* ----------------------------------------------------------------- trap */
+.trap {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  padding-top: clamp(2.5rem, 5vw, 3.5rem);
+  border-top: 1px solid var(--line);
+}
+
+.trap-panel {
+  max-width: 34rem;
+  margin-top: clamp(1.5rem, 3vw, 2rem);
+  padding: clamp(1.4rem, 3vw, 1.9rem);
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.trap-history {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+.trap-history strong { color: var(--ink); }
+.trap-history-empty { font-style: italic; }
+
+.trap-ask .node-kind { margin-bottom: 0.4rem; }
+.trap-purpose { font-size: 1.05rem; font-weight: 590; margin: 0 0 0.4rem; }
+.trap-fields { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin: 0; }
+
+.trap-actions { margin-top: 1.4rem; }
+
+.trap-verdict {
+  font-size: 1.05rem;
+  font-weight: 590;
+  margin: 0 0 0.7rem;
+}
+.trap-verdict-caught { color: var(--no); }
+.trap-reveal p { font-size: 0.94rem; }
+.trap-reveal .btn { margin-top: 0.9rem; }
+
 /* -------------------------------------------------------------- omits */
 .omits {
   display: grid;
