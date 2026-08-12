@@ -8,6 +8,26 @@ Companion note throughout: Pica is the **second** signal, never the first. If yo
 narrating what Pica is doing instead of what the verifier card says, the verifier view is not
 carrying the moment on its own - cut back to it.
 
+**A silent screen recording exists** following this script almost exactly, driven by an automated
+script against every real button in `src/verifier/ui.html` (not staged screenshots), at 3840x2160.
+Actual runtime at natural reading pace: 3:15, a little over the 3:00 target - trim by speaking
+slightly faster than the pacing here, or cut the stale-check beat (still marked optional below).
+Two corrections the recording surfaced that this script did not originally have right:
+
+1. **The card lookup is honest on screen, not just in prose.** Clicking "Look up card" shows
+   ego.ist's own real "no public profile" response, tagged `no live profile`. Say so on camera
+   rather than narrating past it - it is the single most convincing proof that the MCP call is
+   real, precisely because it is not a polished success.
+2. **Contact is struck through before the creator ever decides.** StyleForge's declared purpose
+   (style transfer) does not justify `contact`, so the checkbox never appears as checkable -
+   it shows pre-struck with a "not justified by this purpose" tag. The narrowing demonstration
+   should uncheck **attribution** instead (the one field that *is* offered and checked), and the
+   struck-through contact row is its own beat worth a sentence.
+3. **The stale-check badge on Talent Agency appears for free.** The instant StyleForge is revoked,
+   the status list republishes, and Talent Agency's *last* check - untouched, on a completely
+   different pass - is now stale by comparison. No second action needed to show `has not
+   re-checked`; only "Use what it holds" is needed to also produce the receipt line.
+
 ---
 
 ## 0:00-0:20 - The problem (cold open, voice over a still frame or the landing page)
@@ -23,15 +43,20 @@ Cut to: the landing page hero, or straight to the creator screen at `localhost:4
 
 Show the creator screen. Point at, in order:
 
-1. **The card.** "This is a real profile, read live from ego.ist over their own MCP server."
-2. **The terms.** "The creator set these once: style transfer is allowed with attribution, training
-   is not, likeness is not."
+1. Click **Look up card**. "This box calls a real, live endpoint on ego.ist. Right now it honestly
+   returns their own 'no public profile' response, because we haven't been able to publish a card
+   there yet." Let the `no live profile` tag sit on screen for a beat - it is proof precisely
+   because it isn't a polished success.
+2. **The terms.** "These are the creator's terms, set once. Every line is individually disclosable
+   to a tool that asks."
 3. Click **StyleForge asks**. "An AI tool signs a request: which fields, for what purpose, for how
    long. Purpose and scope are inside the signature - an injected instruction later can't widen
-   this without breaking it."
-4. Uncheck one of the pre-checked fields, then click **Approve**. "Every justified field is a
-   checkbox - striking one before approving is how the creator narrows the ask, not a separate mode
-   they have to find."
+   this without breaking it." Point at the struck-through **My contact details** row: "Notice
+   contact is already struck through. StyleForge's purpose doesn't justify it, so it's not even
+   offered as a checkbox to accidentally grant."
+4. Uncheck **How to credit me** (attribution), then click **Approve**. "The creator can narrow the
+   ask further before granting - striking this is the edit request path, not a separate mode they
+   have to find."
 5. Cut to the verifier screen. "StyleForge sees exactly what it asked for and was justified -
    everything else is marked withheld, not just absent."
 
@@ -61,11 +86,17 @@ one clip - the flip has to read as one continuous action.
 
 ## 1:35-1:55 - The stale-check verifier (if time allows)
 
-Switch to Talent Agency's card, already holding a pass to the same creator.
+Talent Agency, holding a separate active pass to the same creator, needs no extra click here - the
+moment StyleForge was revoked, the status list republished, and Talent Agency's own last check
+went stale by comparison. Its card already shows `has not re-checked`.
 
-> "Talent Agency does not re-check the status list. Its screen still says allowed - marked 'has not
-> re-checked' - and if it acts anyway, that gets its own receipt: `fresh: false`. We can't force a
-> verifier to look again. We can make it visible when one doesn't."
+> "Talent Agency never re-checks the status list on its own. Its card already shows it hasn't
+> re-checked, just from that one revocation republishing the list."
+
+Press **Use what it holds** to also produce the receipt line.
+
+> "If it acts anyway, that gets its own receipt, marked stale. We can't force a verifier to look
+> again. We can make it visible when one doesn't."
 
 Cut this whole beat first if the video is running long. It is upside, not the centerpiece.
 
